@@ -238,7 +238,7 @@ const CAL_API = '';             // адрес веб-приложения Google
 const SITE = 'https://claude.ai/artifact/Bws6pd9batk8JRF9fEUw3d'; // адрес основного сайта (на своём домене: https://nagara.es/)
 // Фото туров: временные с Wikimedia Commons, заменить на свои (img/<id>.jpg)
 const IMG = {hero:'img/gaudi.jpg', gaudi:'img/gaudi.jpg', gotika:'img/gotika.jpg', oneday:'', sunset:'', car:'img/car.jpg'};
-const LEAD = 2, BUF = 60, MAXDAY = 2, SUMMER = [5,6,7,8,9];
+const LEAD = 0, GAP = 60, BUF = 60, MAXDAY = 2, SUMMER = [5,6,7,8,9]; // LEAD: бронь минимум за N дней (0 = можно на сегодня); GAP: минут до начала при брони на сегодня
 const T = [
  {id:'gaudi', ab:'Его хоронил весь город, а за несколько дней до этого его приняли на улице за бродягу. Мы пройдём жизнь Гауди в обратную сторону, от Саграды до первых домов, и после этой прогулки вы уже не сможете смотреть на его фасады как на открытки.', ph:'Саграда Фамилия',  n:'Гауди против всех',           d:'2,5 часа · пешком, умеренно', p:200, slots:['10:00','16:00'], dur:150, h:'Начнём у Саграды и пойдём назад во времени, к тому, с чего всё началось.', in:['Саграда снаружи: как читать фасады','Педрера, Каса Батльо и соперники Гауди','Финал у Каса Кальвет на площади Каталонии']},
  {id:'gotika', ab:'Через двадцать минут вы перестанете видеть просто красивые улочки: под ногами окажется Рим, за углом площадь, где короли встречали Колумба, а самый знаменитый «древний» мост окажется милой подделкой. Город начнёт читаться слоями, как хороший роман.', ph:'Готический квартал', n:'Готика, которой не было',     d:'2,5 часа · пешком, умеренно', p:200, slots:['10:00','18:30'], dur:150, h:'Римский Барсино, легенда Карфагена, Колумб и улицы гильдий. Город слоями.', in:['Колонны римского храма во дворе жилого дома','Площадь Короля, где принимали Колумба','Что в «средневековом» квартале достроили в XX веке']},
@@ -312,7 +312,11 @@ const post = d => { if (CAL_API) try { fetch(CAL_API, {method:'POST', mode:'no-c
 
 const S = {i:0, who:'', n:0, been:'', life:'', tour:'', sel:'', tm:'', name:'', phone:'', view:null};
 
+// Сейчас по времени Барселоны: сегодняшние слоты, до начала которых меньше GAP минут, не показываем
+const bcn = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Madrid', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).formatToParts(new Date()).map(x => [x.type, x.value])); return {k:`${p.year}-${p.month}-${p.day}`, m:+p.hour*60 + +p.minute}; };
 const slotFree = (k, t, h) => {
+  const now = bcn();
+  if (k < now.k || (k === now.k && mins(h) < now.m + GAP)) return false;
   const b = BUSY[k] || [];
   if (t.car) return b.length === 0;
   if (b.length >= MAXDAY || b.some(([a,z]) => z - a >= 1440)) return false;
