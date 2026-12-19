@@ -438,7 +438,7 @@ function render(){
 
   } else if (id === 'date') {
     const t = tour(); pickFirst();
-    const soon = S.been === 'here' ? `<p class="hint">Нужно раньше, завтра или сегодня? <a target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(`Здравствуйте, Андрей! Мы уже в Барселоне, хотим тур «${t.n}» в ближайшие дни. Нас: ${S.n}. Сегмент: ${seg()}`)}">Напишите мне</a>, посмотрю, что можно сделать.</p>` : '';
+    const soon = S.been === 'here' ? `<p class="hint">Не нашли удобное время? <a target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(`Здравствуйте, Андрей! Мы уже в Барселоне, хотим тур «${t.n}» в ближайшие дни, но не нашли удобное время. Нас: ${S.n}. Сегмент: ${seg()}`)}">Напишите мне</a>, посмотрю, что можно сделать.</p>` : '';
     el.innerHTML = `<section class="step"><div class="kick">Почти готово</div><h2>Выберите дату и время</h2>
       <div class="chosen"><span class="thumb">${img(t.id, t.ph)}</span><div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></div></div>
       <div class="cal"><div class="calhead"><button id="pv" aria-label="Предыдущий месяц">‹</button><strong id="mon"></strong><button id="nx" aria-label="Следующий месяц">›</button></div>
