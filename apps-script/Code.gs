@@ -64,9 +64,33 @@ function exists_(b) {
   return cal_().getEvents(from, to).some(ev => (ev.getDescription() || '').indexOf('Код: ' + b.ref) >= 0);
 }
 function desc_(b, extra) {
+  const c = confirmLink_(b);
   return [extra, 'Тур: ' + b.tour, 'Дата: ' + b.date + ' ' + b.tm, 'Человек: ' + b.n,
     'Стоимость: ' + b.total + ' €, предоплата: ' + b.dep + ' €', 'Имя: ' + b.name, 'WhatsApp: ' + b.phone,
-    'Сегмент: ' + (b.seg || '-'), 'Источник: ' + (b.src || '-'), 'Код: ' + b.ref].join('\n');
+    'Сегмент: ' + (b.seg || '-'), 'Источник: ' + (b.src || '-'), 'Код: ' + b.ref].concat(c ? ['', 'Подтвердить клиенту в WhatsApp: ' + c] : []).join('\n');
+}
+
+// Места встречи по турам (уточнить у Андрея)
+const MEET = {
+  'Гауди против всех': 'Plaça de Gaudí, у пруда напротив Саграды',
+  'Готика, которой не было': 'Plaça Nova, у букв BARCELONA перед собором',
+  'Каталония с гидом на машине': 'заберу вас от отеля'
+};
+// Ссылка «подтвердить клиенту»: открывает WhatsApp-чат с клиентом с готовым текстом
+function confirmLink_(b) {
+  let p = String(b.phone || '').replace(/\D/g, '');
+  if (p.indexOf('00') === 0) p = p.slice(2);
+  if (p.length < 8) return '';
+  const [y, m, d] = String(b.date).split('-').map(Number);
+  const dt = Utilities.formatDate(new Date(y, m - 1, d, 12), TZ, 'dd.MM.yyyy');
+  const txt = ['Здравствуйте, ' + (b.name || '') + '! Это Андрей, nagara.barcelona.',
+    'Подтверждаю вашу бронь:',
+    '• ' + b.tour,
+    '• ' + dt + ' в ' + b.tm,
+    '• ' + b.n + ' чел.',
+    '• Место встречи: ' + (MEET[b.tour] || 'пришлю накануне'),
+    'Остаток оплаты в день тура. До встречи!'].join('\n');
+  return 'https://wa.me/' + p + '?text=' + encodeURIComponent(txt);
 }
 
 function stripePaid_(ref) {
