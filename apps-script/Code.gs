@@ -1,0 +1,113 @@
+/**
+ * nagara.barcelona — сервер квиза в Google Apps Script.
+ * Делает три вещи:
+ *  1) отдаёт квизу занятые часы из календаря «nagara туры» (GET);
+ *  2) после оплаты картой (Stripe) проверяет платёж, ставит тур в календарь и шлёт Андрею WhatsApp (POST type=paid);
+ *  3) при оплате переводом ставит «ДЕРЖУ» на 24 часа и шлёт WhatsApp (POST type=lead).
+ *
+ * Свойства скрипта (Project Settings → Script properties):
+ *   WA_PHONE       номер Андрея для уведомлений, без плюса (306984563136)
+ *   CALLMEBOT_KEY  ключ CallMeBot для WhatsApp
+ *   STRIPE_KEY     ограниченный ключ Stripe (rk_live_…), право: Checkout Sessions — Read
+ * Часовой пояс проекта: Europe/Madrid.
+ */
+const CAL_NAME = 'nagara туры';
+const TZ = 'Europe/Madrid';
+
+function cal_() {
+  return CalendarApp.getCalendarsByName(CAL_NAME)[0] || CalendarApp.getDefaultCalendar();
+}
+const day_ = d => Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
+const min_ = d => { const [h, m] = Utilities.formatDate(d, TZ, 'HH:mm').split(':').map(Number); return h * 60 + m; };
+const prop_ = k => PropertiesService.getScriptProperties().getProperty(k) || '';
+const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+
+// ===== 1. Занятость для квиза: {busy: {"2027-05-03": [[600, 750], ...]}} без имён и деталей =====
+function doGet() {
+  const now = new Date(), end = new Date(now.getTime() + 200 * 864e5), out = {};
+  const push = (k, a, b) => (out[k] = out[k] || []).push([a, b]);
+  cal_().getEvents(now, end).forEach(ev => {
+    const s = ev.getStartTime(), f = ev.getEndTime();
+    if (ev.isAllDayEvent()) {
+      for (let d = new Date(s); d < f; d.setDate(d.getDate() + 1)) push(day_(d), 0, 1440);
+      return;
+    }
+    for (let d = new Date(s); day_(d) <= day_(new Date(f.getTime() - 1)); d.setDate(d.getDate() + 1)) {
+      const k = day_(d);
+      push(k, k === day_(s) ? min_(s) : 0, k === day_(f) ? min_(f) : 1440);
+    }
+  });
+  return json_({busy: out});
+}
+
+// ===== 2–3. Заявки из квиза =====
+function doPost(e) {
+  let b = {};
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ok: false}); }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (b.type === 'paid') return json_(paid_(b));
+    if (b.type === 'lead') return json_(lead_(b));
+    return json_({ok: false});
+  } finally { lock.releaseLock(); }
+}
+
+function start_(b) {
+  const [y, m, d] = String(b.date).split('-').map(Number), [h, mi] = String(b.tm).split(':').map(Number);
+  // время в календаре Андрея (Europe/Madrid): строим дату через строку с поясом
+  const iso = Utilities.formatString('%04d-%02d-%02dT%02d:%02d:00', y, m, d, h, mi);
+  const off = Utilities.formatDate(new Date(iso + 'Z'), TZ, 'XXX');
+  return new Date(iso + off);
+}
+function exists_(b) {
+  const s = start_(b), from = new Date(s.getTime() - 864e5), to = new Date(s.getTime() + 2 * 864e5);
+  return cal_().getEvents(from, to).some(ev => (ev.getDescription() || '').indexOf('Код: ' + b.ref) >= 0);
+}
+function desc_(b, extra) {
+  return [extra, 'Тур: ' + b.tour, 'Дата: ' + b.date + ' ' + b.tm, 'Человек: ' + b.n,
+    'Стоимость: ' + b.total + ' €, предоплата: ' + b.dep + ' €', 'Имя: ' + b.name, 'WhatsApp: ' + b.phone,
+    'Сегмент: ' + (b.seg || '-'), 'Источник: ' + (b.src || '-'), 'Код: ' + b.ref].join('\n');
+}
+
+function stripePaid_(ref) {
+  const key = prop_('STRIPE_KEY'); if (!key) return null; // не проверено
+  const since = Math.floor(Date.now() / 1000) - 3 * 86400;
+  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions?limit=100&created[gte]=' + since,
+    {headers: {Authorization: 'Bearer ' + key}, muteHttpExceptions: true});
+  if (r.getResponseCode() !== 200) return null;
+  return JSON.parse(r.getContentText()).data.some(s => s.client_reference_id === ref && s.payment_status === 'paid');
+}
+
+function paid_(b) {
+  if (!b.ref || exists_(b)) return {ok: true, dup: true};
+  const ok = stripePaid_(b.ref);
+  if (ok === false) { notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, '')); return {ok: false}; }
+  const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
+  const mark = ok ? '✅' : '❓ проверить оплату';
+  cal_().createEvent(mark + ' ' + b.tour + ' · ' + b.name + ' · ' + b.n + ' чел', s, f,
+    {description: desc_(b, ok ? 'Оплачено картой (Stripe)' : 'Оплата не проверена: нет STRIPE_KEY')});
+  notify_('💳 Новая бронь, оплачено ' + b.dep + ' €\n' + desc_(b, ''));
+  return {ok: true};
+}
+
+function lead_(b) {
+  if (!b.ref || exists_(b)) return {ok: true, dup: true};
+  const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
+  cal_().createEvent('ДЕРЖУ 24 ч · ' + b.tour + ' · ' + b.name, s, f,
+    {description: desc_(b, 'Ждём перевод (' + (b.method || 'перевод') + '). Если перевода нет за 24 ч, удалите событие.')});
+  notify_('🕓 Заявка на перевод: клиент сейчас пишет вам в WhatsApp\n' + desc_(b, ''));
+  return {ok: true};
+}
+
+function notify_(text) {
+  const phone = prop_('WA_PHONE'), key = prop_('CALLMEBOT_KEY');
+  if (!phone || !key) return;
+  UrlFetchApp.fetch('https://api.callmebot.com/whatsapp.php?phone=' + phone + '&text=' + encodeURIComponent(text) + '&apikey=' + key,
+    {muteHttpExceptions: true});
+}
+
+// Запустите один раз вручную: проверка календаря и WhatsApp
+function test() {
+  Logger.log('Календарь: ' + cal_().getName());
+  notify_('Проверка: квиз nagara подключён ✅');
+}
