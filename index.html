@@ -72,6 +72,8 @@ main{flex:1;display:flex;flex-direction:column}
 .opt::after{content:'';flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);transition:all .15s}
 .opt.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .opt.sel::after{border:6px solid var(--ink)}
+.multi .opt::after{border-radius:4px}
+.multi .opt.sel::after{border:1.5px solid var(--ink);background:var(--ink);content:'✓';color:var(--on);font:700 13px/17px Manrope,sans-serif;text-align:center}
 .cnt{margin-top:22px}.cnt>span{font-size:14px;color:var(--mut)}
 .cnt .opts{margin-top:10px;grid-template-columns:repeat(6,1fr);gap:6px}
 .cnt .opt{min-height:50px;justify-content:center;padding:0;font-size:17px}
@@ -330,16 +332,19 @@ const slotTxt = (t, h) => t.car ? `весь день, с ${h}` : t.id === 'sunse
 const price = (t, n) => t.car ? t.p : t.p + Math.max(0, n - 4) * 50;
 const tour = () => T.find(t => t.id === S.tour) || T[0];
 // Сегмент клиента для матрицы: кто · опыт · стиль
+// Стиль отдыха: можно выбрать несколько (решение Андрея 2026-12-19), хранится как 'deep+bar'
+const lifes = () => (S.life || '').split('+').filter(Boolean);
+const lifeTxt = () => lifes().map(v => lbl(LIFE, v).toLowerCase()).join(', ') || '—';
 const seg = () => `${S.who || '-'}.${S.been || '-'}.${S.life || '-'}`;
-const segTxt = () => `${lbl(WHO, S.who)} · ${lbl(BEEN, S.been).toLowerCase()} · ${lbl(LIFE, S.life).toLowerCase()}`;
+const segTxt = () => `${lbl(WHO, S.who)} · ${lbl(BEEN, S.been).toLowerCase()} · ${lifeTxt()}`;
 
 function rank(){
   const sc = Object.fromEntries(T.map(t => [t.id, 0]));
-  [['who',S.who],['been',S.been],['life',S.life]].forEach(([q,v]) => Object.entries((W[q][v]) || {}).forEach(([t,p]) => sc[t] += p));
+  [['who',S.who],['been',S.been],...lifes().map(v => ['life',v])].forEach(([q,v]) => Object.entries((W[q][v]) || {}).forEach(([t,p]) => sc[t] += p));
   if (S.n > 6) sc.car -= 10;
   return T.slice().sort((a,b) => sc[b.id] - sc[a.id]);
 }
-const why = t => (WHY[t.id][S.life] || WHY[t.id]._);
+const why = t => (WHY[t.id][lifes().find(v => WHY[t.id][v])] || WHY[t.id]._);
 
 // ===== Иконки =====
 const IC = {
@@ -409,19 +414,25 @@ function render(){
     single(el, BEEN, 'been');
 
   } else if (id === 'life') {
-    el.innerHTML = `<section class="step"><div class="kick">${S.who === 'host' ? 'Вопрос 2 из 2' : 'Вопрос 3 из 3'}</div><h2>${S.who === 'host' ? 'Как любят отдыхать ваши гости?' : 'Как вы любите отдыхать?'}</h2><p class="sub">Выберите то, что ближе всего.</p>
-      <div class="opts">${optsHtml(LIFE, S.life)}</div></section>`;
-    single(el, LIFE, 'life');
+    el.innerHTML = `<section class="step"><div class="kick">${S.who === 'host' ? 'Вопрос 2 из 2' : 'Вопрос 3 из 3'}</div><h2>${S.who === 'host' ? 'Как любят отдыхать ваши гости?' : 'Как вы любите отдыхать?'}</h2><p class="sub">Можно выбрать несколько.</p>
+      <div class="opts multi">${LIFE.map(([v,ic,tx,sm]) => `<button class="opt${lifes().includes(v) ? ' sel' : ''}" data-v="${v}" aria-pressed="${lifes().includes(v)}"><span>${tx}<small>${sm}</small></span></button>`).join('')}</div>
+      <div class="foot"><button class="btn" id="ok"${lifes().length ? '' : ' disabled'}>Дальше</button></div></section>`;
+    el.querySelectorAll('.multi .opt').forEach(b => b.onclick = () => {
+      const on = !b.classList.contains('sel'); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on);
+      S.life = [...el.querySelectorAll('.multi .opt.sel')].map(x => x.dataset.v).join('+');
+      $('ok').disabled = !S.life;
+    });
+    $('ok').onclick = () => { if (S.life) next(); };
 
   } else if (id === 'tours') {
     const r = rank();
     // Машина первой только для тех, кто хочет за город; иначе она последняя в списке
-    const best = (r[0].car && S.life !== 'nature' ? r.find(x => !x.car) : r[0]).id;
+    const best = (r[0].car && !lifes().includes('nature') ? r.find(x => !x.car) : r[0]).id;
     if (!S.tour || S.for !== seg()) { S.tour = best; S.for = seg(); S.sel = ''; }
     if (S.n > 6) {
       el.innerHTML = `<section class="step"><div class="kick">Большая компания</div><h2>Для вас соберу отдельный формат</h2>
         <p class="sub">Больше 6 человек: подберу маршрут и цену лично. Напишите мне, заявка уже заполнена.</p>
-        <div class="foot"><a class="btn" id="wa7" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(`Здравствуйте, Андрей! Нас больше 6 человек.\nКто мы: ${lbl(WHO,S.who)}\nБарселона: ${lbl(BEEN,S.been).toLowerCase()}\nСтиль: ${lbl(LIFE,S.life).toLowerCase()}\nСегмент: ${seg()}\nИсточник: ${src}`)}">Написать в WhatsApp</a></div></section>`;
+        <div class="foot"><a class="btn" id="wa7" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(`Здравствуйте, Андрей! Нас больше 6 человек.\nКто мы: ${lbl(WHO,S.who)}\nБарселона: ${lbl(BEEN,S.been).toLowerCase()}\nСтиль: ${lifeTxt()}\nСегмент: ${seg()}\nИсточник: ${src}`)}">Написать в WhatsApp</a></div></section>`;
       $('wa7').onclick = () => track('wa_big');
       return;
     }
