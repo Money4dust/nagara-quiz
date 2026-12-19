@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Подберу тур по Барселоне · nagara.barcelona</title>
+<meta name="description" content="3 коротких вопроса, и я подберу приватный тур по Барселоне на русском под вашу компанию. Дата и предоплата сразу.">
+<meta property="og:title" content="Какой тур по Барселоне вам подойдёт?">
+<meta property="og:description" content="3 вопроса, 30 секунд. Приватный тур на русском, дата и предоплата сразу.">
+<meta property="og:image" content="img/gaudi.jpg">
+<meta name="theme-color" content="#F3EEE6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#131819" media="(prefers-color-scheme: dark)">
+<meta name="claude:search" content="Мобильный квиз-бронирование частного гида по Барселоне для перехода из Instagram: вопросы в стиле сторис (с кем едете, знаете ли Барселону, как любите отдыхать), подбор тура с фото, выбор даты и времени, имя и WhatsApp, предоплата картой или заявка в WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F3EEE6;--card:#FFFDF9;--line:#E2D9CC;--line2:#CFC4B4;--ink:#1C2326;--mut:#6A6E6C;--acc:#9A4A2E;--sea:#2F6F6B;--btn:#1C2326;--on:#F7F3EC;--dis:#C2B9AC;--err:#B3261E;--hold:#9A9184;--ph:#E6DCCD;--shadow:0 1px 2px rgba(28,35,38,.05),0 8px 24px rgba(28,35,38,.07)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#131819;--card:#1A2122;--line:#2A3233;--line2:#3A4445;--ink:#ECE6DC;--mut:#9AA19E;--acc:#D48A68;--sea:#8CC3BE;--btn:#ECE6DC;--on:#131819;--dis:#465252;--err:#F08A6E;--hold:#6E7B7A;--ph:#222B2C;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;font-variant-numeric:lining-nums}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;line-height:1.05;margin:0;letter-spacing:-.005em}
+h1{font-size:clamp(42px,11.5vw,58px)}
+h2{font-size:clamp(30px,8.2vw,38px)}
+h3{font-size:26px;font-weight:600}
+em{font-style:italic}
+h2 em{font-style:normal}
+button{font:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;min-height:100%;min-height:100dvh;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;height:56px;padding:calc(env(safe-area-inset-top)) 18px 0;background:var(--bg)}
+.app.cover .top{display:none}
+.back{width:36px;height:36px;border:0;background:transparent;font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center;margin-left:-8px}
+.back:disabled{visibility:hidden}
+.bars{flex:1;display:flex;gap:4px}
+.bars i{flex:1;height:2px;background:var(--line);position:relative}
+.bars i::after{content:'';position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .35s}
+.bars i.on::after{transform:scaleX(1)}
+.brand{font:600 11px Manrope,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--mut)}
+main{flex:1;display:flex;flex-direction:column}
+.step{flex:1;display:flex;flex-direction:column;padding:14px 18px 0;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kick{font:600 11px Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);margin-bottom:12px}
+.sub{color:var(--mut);margin:12px 0 0;font-size:15px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ===== Обложка ===== */
+.intro{position:relative;min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;color:#F7F3EC;background:#1d2224;overflow:hidden}
+.intro .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;animation:kb 18s ease-out both}
+@keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
+.intro::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,13,.5) 0%,rgba(10,12,13,0) 16%,rgba(10,12,13,.15) 26%,rgba(10,12,13,.72) 44%,rgba(10,12,13,.9) 70%,rgba(10,12,13,.95) 100%)}
+.intro>*:not(.bgimg){position:relative;z-index:1}
+.ibar{position:absolute!important;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 18px) 20px 0}
+.ibar{text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.ibar span{font:600 11px Manrope,sans-serif;letter-spacing:.24em;text-transform:uppercase}
+.ibar small{font-size:12px;opacity:.85}
+.ibody{padding:0 20px calc(env(safe-area-inset-bottom) + 22px)}
+.intro .kick{color:rgba(247,243,236,.8)}
+.intro h1 em{color:#F2C9A9}
+.intro p{font-size:17px;margin:16px 0 0;max-width:32ch;color:rgba(247,243,236,.88)}
+.ticks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:18px 0 22px;padding:0;list-style:none;font-size:13px;color:rgba(247,243,236,.9)}
+.ticks li::before{content:'✓';margin-right:6px;color:#F2C9A9}
+.intro .btn{background:#F7F3EC;color:#1C2326}
+.guide{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:13px;color:rgba(247,243,236,.85)}
+.ava{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 18px 'Cormorant Garamond',serif;background:#9A4A2E;color:#F7F3EC;border:2px solid rgba(247,243,236,.7)}
+.guide b{display:block;color:#F7F3EC;font-weight:600}
+
+/* ===== Варианты ответов ===== */
+.opts{display:grid;gap:8px;margin-top:22px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:13px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:500 16px Manrope,sans-serif;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.opt>span{flex:1}
+.opt span small{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:3px;line-height:1.4}
+.opt::after{content:'';flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);transition:all .15s}
+.opt.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.opt.sel::after{border:6px solid var(--ink)}
+.cnt{margin-top:22px}.cnt>span{font-size:14px;color:var(--mut)}
+.cnt .opts{margin-top:10px;grid-template-columns:repeat(6,1fr);gap:6px}
+.cnt .opt{min-height:50px;justify-content:center;padding:0;font-size:17px}
+.cnt .opt::after{display:none}
+.cnt .opt>span{flex:none}
+
+/* ===== Кнопки ===== */
+.foot{position:sticky;bottom:0;margin-top:auto;padding:16px 0 calc(env(safe-area-inset-bottom) + 16px);display:grid;gap:10px;background:linear-gradient(180deg,rgba(0,0,0,0),var(--bg) 22%)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:0 22px;border-radius:12px;border:0;background:var(--btn);color:var(--on);font:600 16px Manrope,sans-serif;cursor:pointer;text-decoration:none;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.99)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn svg{width:16px;height:16px}
+.note{font-size:13px;color:var(--mut);text-align:center;margin:0}
+.note a,.hint a,.paynote a{color:var(--acc)}
+.hint{font-size:14px;color:var(--mut);margin:14px 0 0}
+
+/* ===== Туры ===== */
+.feat{display:block;width:100%;margin-top:20px;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--card);box-shadow:var(--shadow);text-align:left;cursor:default;animation:in .3s ease both}
+.fimg{position:relative;aspect-ratio:2/1;background:var(--ph)}
+.app .fimg,.app .thumb,.app .dimg{background:linear-gradient(135deg,#C79A74,#7A3F28 70%,#4A2A20)}
+.fimg img,.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.fimg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.65))}
+.fimg h3{position:absolute;z-index:1;left:18px;right:18px;bottom:14px;color:#fff;font-size:28px}
+.badge{position:absolute;z-index:1;top:14px;left:14px;font:600 12px Manrope,sans-serif;color:#1C2326;background:#F7F3EC;border-radius:999px;padding:5px 11px}
+.badge::before{content:'★ ';color:#9A4A2E}
+.fbody{padding:16px 18px 20px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
+.meta span{display:inline-flex;align-items:center;gap:5px}
+.meta svg{width:14px;height:14px;opacity:.8}
+.fbody p{margin:12px 0 0;font-size:15px;line-height:1.55}
+.why{display:flex;gap:10px;margin-top:14px!important;padding:12px 14px;border-radius:10px;background:var(--bg);font-size:14px!important}
+.why b{color:var(--sea);font-weight:700;flex:none}
+.morehd{margin:26px 0 4px;font:600 11px Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+.row{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;cursor:pointer}
+.row:last-child{border-bottom:0}
+.thumb{width:72px;height:72px;border-radius:10px;overflow:hidden;flex:none;background:var(--ph)}
+.row div{flex:1}
+.row strong{display:block;font:600 21px/1.1 'Cormorant Garamond',serif}
+.row small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.row em{display:block;font:600 12px Manrope,sans-serif;font-style:normal;color:var(--acc);margin-top:4px}
+.row i{font-style:normal;font-size:22px;color:var(--mut)}
+
+/* ===== Календарь ===== */
+.chosen{display:flex;align-items:center;gap:12px;margin-top:18px}
+.chosen .thumb{width:52px;height:52px;border-radius:8px}
+.chosen b{display:block;font:600 19px/1.1 'Cormorant Garamond',serif}
+.chosen small{color:var(--mut);font-size:13px}
+.cal{margin-top:16px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);padding:14px 12px 16px}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px}
+.calhead strong{text-transform:capitalize;font-weight:600}
+.calhead button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:18px;cursor:pointer}
+.calhead button:disabled{opacity:.3}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.wd{font-size:11px;color:var(--mut);padding:4px 0 6px;letter-spacing:.06em;text-transform:uppercase}
+.day{aspect-ratio:1;border-radius:50%;border:0;background:transparent;font:600 15px Manrope,sans-serif;cursor:pointer;position:relative}
+.day:not(:disabled):hover{background:var(--bg)}
+.day:disabled{color:var(--dis);cursor:default;font-weight:400}
+.day.busy{text-decoration:line-through}
+.day.sel{background:var(--ink);color:var(--on)}
+.legend{display:flex;gap:16px;justify-content:center;margin-top:10px;font-size:12px;color:var(--mut)}
+.legend s{color:var(--dis)}
+.slots{margin-top:18px}
+.slots>span{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
+.tms{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tm{min-height:52px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:600 16px Manrope,sans-serif;cursor:pointer;line-height:1.2}
+.tm small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+.tm.sel{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.tm.sel small{color:inherit;opacity:.75}
+
+/* ===== Оплата ===== */
+.sum{margin-top:18px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+.sumtop{display:flex;gap:14px;padding:14px;align-items:center;border-bottom:1px solid var(--line)}
+.sumtop .thumb{width:64px;height:64px}
+.sumtop b{display:block;font:600 21px/1.1 'Cormorant Garamond',serif}
+.sumtop small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.sum dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;padding:14px 16px;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;text-align:right}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;border-top:1px solid var(--line)}
+.tot span{font-weight:600}
+.tot strong{font:700 24px Manrope,sans-serif;letter-spacing:-.01em}
+.tot small{display:block;text-align:right;font-size:12px;color:var(--mut);font-weight:400}
+.fields{display:grid;gap:12px;margin-top:20px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
+input{width:100%;min-height:54px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:500 16px Manrope,sans-serif}
+input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+input::placeholder{color:var(--hold);font-weight:400}
+.err{color:var(--err);font-size:14px;min-height:0;margin:8px 0 0}
+.err:empty{display:none}
+.trust{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}
+.trust li{display:flex;gap:12px;font-size:14px;line-height:1.45}
+.trust svg{flex:none;width:20px;height:20px;color:var(--sea);margin-top:1px}
+.trust b{display:block;font-weight:600}
+.trust span{color:var(--mut)}
+.gcard{display:flex;gap:12px;align-items:center;margin-top:20px;padding:14px;border-radius:14px;border:1px solid var(--line)}
+.gcard .ava{border:0;width:46px;height:46px;font-size:20px}
+.gcard b{display:block;font-size:14px}
+.gcard span{font-size:13px;color:var(--mut)}
+.gcard a{color:var(--acc)}
+.payico{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.payico span{font:700 10px Manrope,sans-serif;letter-spacing:.04em;padding:4px 7px;border:1px solid var(--line2);border-radius:5px;color:var(--mut)}
+.paynote{font-size:13px;color:var(--mut);text-align:center;line-height:1.5}
+
+/* ===== Итоговые экраны ===== */
+.done{flex:1;display:flex;flex-direction:column}
+.dimg{position:relative;aspect-ratio:16/11;margin:0 -18px;background:var(--ph);overflow:hidden}
+.dimg img{width:100%;height:100%;object-fit:cover}
+.dimg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 50%,var(--bg))}
+.done h1{position:relative}
+.done .kick{margin-top:-6px;position:relative}
+.foot.static{position:static;background:none}
+.done h1 em{color:var(--acc)}
+.done p{color:var(--mut);margin:14px 0 0}
+.done .sum dl{font-size:14px}
+.feat{cursor:pointer;margin-top:18px;outline:2px solid transparent;outline-offset:3px;transition:outline-color .15s}
+.feat.sel{outline-color:var(--ink)}
+.tick{position:absolute;z-index:1;top:14px;right:14px;font:600 12px Manrope,sans-serif;color:#F7F3EC;background:#1C2326;border-radius:999px;padding:5px 11px;opacity:0;transition:opacity .15s}
+.feat.sel .tick{opacity:1}
+.fbody p,.fbody .meta{color:var(--ink)}
+.fbody .meta{color:var(--mut)}
+/* ===== Окно Instagram: выезжает снизу и ниже экрана телефона ===== */
+html,body{overscroll-behavior-y:contain}
+@media (max-height:760px){
+.top{height:48px}
+.step{padding-top:6px}
+h2{font-size:28px}
+.kick{margin-bottom:8px}
+.sub{margin-top:8px;font-size:14px}
+.opts{gap:6px;margin-top:16px}
+.opt{min-height:48px;padding:10px 14px;font-size:15px}
+.opt span small{font-size:12px;margin-top:2px}
+.fimg{aspect-ratio:5/2}
+.feat{margin-top:14px}
+.chosen{margin-top:10px}.chosen .thumb{width:40px;height:40px}
+.cal{margin-top:10px;padding:8px 10px 10px}
+.day{aspect-ratio:auto;height:36px;border-radius:18px}
+.wd{padding:2px 0 4px}
+.legend{margin-top:4px}
+.slots{margin-top:12px}
+.tm{min-height:46px}
+.foot{padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.btn{min-height:52px}
+}
+/* Плашка Netlify внизу справа: оставляем место под кнопками */
+.foot{padding-bottom:calc(env(safe-area-inset-bottom) + 60px)!important}
+.ibody{padding-bottom:calc(env(safe-area-inset-bottom) + 64px)!important}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top">
+    <button class="back" id="back" type="button" aria-label="Назад">‹</button>
+    <div class="bars" id="bars"></div>
+    <span class="brand">nagara</span>
+  </div>
+  <main id="screen" aria-live="polite"></main>
+</div>
+
+<script>
+{
+// ===== Настройки (те же, что на сайте index.html) =====
+const WA = '306984563136';      // WhatsApp без плюса
+const STRIPE = 'https://buy.stripe.com/3cIfZg91N1C27DQ5oG7kc00'; // боевая Payment Link              // Stripe Payment Link «клиент выбирает сумму». После оплаты Stripe ведёт на сайт#paid
+const HOOK = '';                // старое поле, не используется
+const CAL_API = '';             // адрес веб-приложения Google Apps Script (deploy/apps-script/Code.gs): календарь + уведомления в WhatsApp
+const SITE = 'https://claude.ai/artifact/Bws6pd9batk8JRF9fEUw3d'; // адрес основного сайта (на своём домене: https://nagara.es/)
+// Фото туров: временные с Wikimedia Commons, заменить на свои (img/<id>.jpg)
+const IMG = {hero:'img/gaudi.jpg', gaudi:'img/gaudi.jpg', gotika:'img/gotika.jpg', oneday:'', sunset:'', car:'img/car.jpg'};
+const LEAD = 2, BUF = 60, MAXDAY = 2, SUMMER = [5,6,7,8,9];
+const T = [
+ {id:'gaudi', ab:'Его хоронил весь город, а за несколько дней до этого его приняли на улице за бродягу. Мы пройдём жизнь Гауди в обратную сторону, от Саграды до первых домов, и после этой прогулки вы уже не сможете смотреть на его фасады как на открытки.', ph:'Саграда Фамилия',  n:'Гауди против всех',           d:'2,5 часа · пешком, умеренно', p:200, slots:['10:00','16:00'], dur:150, h:'Начнём у Саграды и пойдём назад во времени, к тому, с чего всё началось.', in:['Саграда снаружи: как читать фасады','Педрера, Каса Батльо и соперники Гауди','Финал у Каса Кальвет на площади Каталонии']},
+ {id:'gotika', ab:'Через двадцать минут вы перестанете видеть просто красивые улочки: под ногами окажется Рим, за углом площадь, где короли встречали Колумба, а самый знаменитый «древний» мост окажется милой подделкой. Город начнёт читаться слоями, как хороший роман.', ph:'Готический квартал', n:'Готика, которой не было',     d:'2,5 часа · пешком, умеренно', p:200, slots:['10:00','18:30'], dur:150, h:'Римский Барсино, легенда Карфагена, Колумб и улицы гильдий. Город слоями.', in:['Колонны римского храма во дворе жилого дома','Площадь Короля, где принимали Колумба','Что в «средневековом» квартале достроили в XX веке']},
+ {id:'oneday', ab:'Барселона, какой её видят сами барселонцы: кофе там, где нет туристов, рынок, где продавцы знают покупателей по именам, и бар, где меню только на каталанском. Вы уедете с чувством, что немного пожили здесь, а вечером получите от меня личный список мест на остаток поездки.', ph:'рынок и улочки Грасии', n:'Барселона за один день',      d:'4 часа · пешком, много ходим', p:350, slots:['10:00'], dur:240, h:'Районы, где живут местные: рынок, бары для своих и личная подборка мест после тура.', in:['Кварталы, где живут, а не фотографируются','Рынок и бар, где меню только на каталанском','Личная подборка ресторанов и магазинов после тура']},
+ {id:'sunset', ab:'Сто лет назад текстильные семьи Барселоны соревновались, у кого дом красивее, и так появились лучшие фасады Эшампле. На закате мы пройдём по их кварталам, я расскажу, на чём делались состояния и кто кого разорил, а вечер закончим за ужином там, куда ходят сами барселонцы.', ph:'вечерняя улица Эшампле', n:'Барселона старых денег',      d:'3+ часа · вечером, ужин по счёту', p:320, slots:['19:00'], dur:210, h:'Кварталы старой буржуазии на закате и ужин там, где едят сами барселонцы.', in:['Кварталы старых семей на закате','Столик в ресторане для местных бронирую я','Ужин оплачивается отдельно, по счёту']},
+ {id:'car', ab:'Утром я забираю вас от отеля, а дальше день складывается под вас: монастырь в горах, винодельня среди виноградников или обед в рыбацкой деревне у моря. Никаких автобусов и расписаний, только ваша компания и Каталония, которую не показывают в обычных турах.', ph:'Монтсеррат или Кадакес',    n:'Каталония с гидом на машине', d:'весь день · на машине, до 6 человек', p:950, slots:['09:00'], dur:600, car:1, h:'Горы, монастыри, винодельни или море. Маршрут собираю под вас, забираю от отеля.', in:['Маршрут под вас: горы, вино, море, средневековые городки','Забираю от отеля и привожу обратно','Билеты и дегустации оплачиваются отдельно']}
+];
+
+// ===== Вопросы. n: сколько человек по умолчанию (0 = спросить) =====
+const WHO = [
+ ['couple','💑','Пара',2],
+ ['friends','🥂','Компания друзей',0],
+ ['kids','👨‍👩‍👧','Семья с детьми',0],
+ ['elders','👵','Семья с родителями',0],
+ ['solo','🧳','Один или одна',1],
+ ['host','🏡','Я местный, у меня гости',0]];
+const BEEN = [
+ ['first','✈️','Нет, едем впервые'],
+ ['again','🔁','Да, уже бывали'],
+ ['know','🗺️','Знаем город хорошо'],
+ ['here','📍','Мы уже в Барселоне'],
+ ['live','🏡','Живём здесь или рядом']];
+const LIFE = [
+ ['deep','📚','Погружение в историю','чтобы город ожил: истории и детали, которых нет в путеводителях'],
+ ['time','🚶','Мы любим долгие прогулки','увидеть как можно больше и не тратить время на очереди'],
+ ['slow','☕','Гуляем не спеша','с остановками на кофе и разговорами'],
+ ['bar','🍷','Вкусно поесть и посидеть с видом','вино, закат и ужин там, где едят сами местные'],
+ ['insider','🗝️','Хотим туда, куда ходят местные','рестораны, районы и магазины, которые не найти в интернете'],
+ ['nature','⛰️','Хочется вырваться из города','горы, море, винодельни и средневековые городки']];
+const STEPS = ['intro','who','been','life','tours','date','pay'];
+
+// Баллы: насколько тур подходит под ответ
+const W = {
+ who:   {couple:{sunset:2,gaudi:1}, friends:{oneday:1,sunset:1}, kids:{gaudi:1,car:1,oneday:-1,sunset:-1}, elders:{car:2,sunset:1,oneday:-2}, solo:{gotika:1,oneday:1}, host:{car:2,sunset:1,gaudi:1}},
+ been:  {first:{gaudi:3,gotika:2,oneday:2,car:-2}, again:{gotika:2,oneday:1,sunset:1,car:1}, know:{sunset:2,car:3,gaudi:-1}, here:{gaudi:1,gotika:1,sunset:1}, live:{car:4,sunset:2,gaudi:-2,oneday:-1}},
+ life:  {time:{oneday:4,gaudi:2,gotika:1}, slow:{gotika:2,gaudi:2,sunset:1,oneday:-2}, bar:{sunset:5,oneday:1}, comfort:{car:5,sunset:1,oneday:-3}, nature:{car:6}, insider:{oneday:4,sunset:3}, deep:{gotika:4,gaudi:3}}
+};
+const WHY = {
+ gaudi:{time:'посмотрите все главные дома Гауди за одну прогулку',slow:'темп спокойный, остановки у каждого дома',deep:'разберём, как Гауди думал и почему его не любили',_:'это главное, ради чего едут в Барселону'},
+ gotika:{deep:'самая плотная по истории прогулка',slow:'короткие переходы, много остановок',time:'старый город целиком за 2,5 часа',_:'это сердце старого города'},
+ oneday:{time:'весь город за одно утро, без очередей',insider:'районы, рынки и бары для своих, а после тура личная подборка ресторанов и магазинов',_:'город глазами местных, а не туристов'},
+ sunset:{bar:'вечер за хорошим столом там, где едят местные',insider:'ресторан, куда не доходят туристы, и кварталы старых семей',comfort:'немного ходьбы, потом ужин',_:'вечер без туристов и очередей'},
+ car:{comfort:'весь день на машине, ходим ровно столько, сколько хочется',nature:'горы, море или винодельни, маршрут под вас',_:'вы уже видели город, пора за его пределы'}
+};
+
+// ===== Утилиты =====
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const add = n => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + n); return d; };
+const parse = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const mins = h => { const [a,b] = h.split(':').map(Number); return a*60 + b; };
+const hm = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const fmt = k => k ? parse(k).toLocaleDateString('ru-RU', {day:'numeric', month:'long', weekday:'short'}) : '';
+const qs = new URLSearchParams(location.search);
+const src = ['utm_source','utm_campaign','utm_content'].map(k => qs.get(k)).filter(Boolean).join(' / ') || 'instagram-quiz';
+const lbl = (list, v) => (list.find(x => x[0] === v) || [,,'—'])[2];
+const ppl = n => n === 1 ? '1 человека' : `${n} человек`;
+
+// Пример занятого времени (как на сайте): [через сколько дней, начало, конец]
+const BUSY = {};
+[[4,'10:00','12:00'],[5,'18:00','21:00'],[6,'10:00','12:00'],[6,'18:00','21:00'],[9,'00:00','24:00'],[11,'12:30','14:30'],[13,'10:00','13:30'],[13,'18:00','21:00'],[16,'18:30','20:30'],[20,'00:00','24:00']]
+  .forEach(([n,a,b]) => { if (CAL_API) return; const k = key(add(n)); (BUSY[k] = BUSY[k] || []).push([mins(a), mins(b)]); });
+// Настоящая занятость из Google Календаря (если подключён CAL_API)
+const calReady = !CAL_API ? Promise.resolve() : fetch(CAL_API).then(r => r.json()).then(d => {
+  Object.keys(BUSY).forEach(k => delete BUSY[k]); Object.assign(BUSY, d.busy || {});
+  if (STEPS[S.i] === 'date' && !S.sub) { if (S.sel && !free(S.sel, tour())) S.sel = ''; pickFirst(); cal(); }
+}).catch(() => {});
+// Отправка брони на сервер (календарь + WhatsApp Андрею)
+const post = d => { if (CAL_API) try { fetch(CAL_API, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(d)}); } catch(e) {} };
+
+const S = {i:0, who:'', n:0, been:'', life:'', tour:'', sel:'', tm:'', name:'', phone:'', view:null};
+
+const slotFree = (k, t, h) => {
+  const b = BUSY[k] || [];
+  if (t.car) return b.length === 0;
+  if (b.length >= MAXDAY || b.some(([a,z]) => z - a >= 1440)) return false;
+  const st = mins(h), en = st + t.dur;
+  return b.every(([a,z]) => en + BUF <= a || st >= z + BUF);
+};
+const sl = (t, k) => !t.car && k && SUMMER.includes(+k.slice(5,7)) ? t.slots.map(h => h === '10:00' ? '09:00' : h) : t.slots;
+const free = (k, t) => sl(t, k).some(h => slotFree(k, t, h));
+const slotTxt = (t, h) => t.car ? `весь день, с ${h}` : t.id === 'sunset' ? `${h}, 3+ часа с ужином` : `${h}–${hm(mins(h) + t.dur)}`;
+const price = (t, n) => t.car ? t.p : t.p + Math.max(0, n - 4) * 50;
+const tour = () => T.find(t => t.id === S.tour) || T[0];
+// Сегмент клиента для матрицы: кто · опыт · стиль
+const seg = () => `${S.who || '-'}.${S.been || '-'}.${S.life || '-'}`;
+const segTxt = () => `${lbl(WHO, S.who)} · ${lbl(BEEN, S.been).toLowerCase()} · ${lbl(LIFE, S.life).toLowerCase()}`;
+
+function rank(){
+  const sc = Object.fromEntries(T.map(t => [t.id, 0]));
+  [['who',S.who],['been',S.been],['life',S.life]].forEach(([q,v]) => Object.entries((W[q][v]) || {}).forEach(([t,p]) => sc[t] += p));
+  if (S.n > 6) sc.car -= 10;
+  return T.slice().sort((a,b) => sc[b.id] - sc[a.id]);
+}
+const why = t => (WHY[t.id][S.life] || WHY[t.id]._);
+
+// ===== Иконки =====
+const IC = {
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  walk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M7 12l3-4 4 1 2 4M11 15l1-5"/></svg>',
+  car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 19v2M17 19v2M5 11h14"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="5"/><path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg>'
+};
+const img = (id, alt) => !IMG[id] ? '' : `<img src="${IMG[id]}" alt="${esc(alt || '')}" loading="lazy" onerror="this.style.visibility='hidden'">`;
+const metaHtml = t => {
+  const [a, b] = t.d.split(' · ');
+  return `<div class="meta"><span>${IC.clock}${esc(a)}</span><span>${t.car ? IC.car : t.id === 'sunset' ? IC.moon : IC.walk}${esc(b || '')}</span></div>`;
+};
+const tmLabel = (t, h) => t.car ? `${h}<small>весь день</small>` : t.id === 'sunset' ? `${h}<small>3+ часа, с ужином</small>` : `${h}<small>до ${hm(mins(h) + t.dur)}</small>`;
+
+// ===== Экраны =====
+function bars(){
+  $('bars').innerHTML = STEPS.slice(1).map((_, i) => `<i class="${i < S.i ? 'on' : ''}"></i>`).join('');
+  $('back').disabled = S.i === 0;
+  $('app').classList.toggle('cover', S.i === 0 && !S.sub);
+}
+function go(i){ S.i = Math.max(0, Math.min(STEPS.length - 1, i)); render(); window.scrollTo(0,0); track(STEPS[S.i]); }
+const skip = i => STEPS[i] === 'been' && S.who === 'host';
+const next = () => { let i = S.i + 1; if (skip(i)) { S.been = 'live'; i++; } go(i); };
+const optsHtml = (list, cur) => list.map(([v,ic,tx,sm]) => `<button class="opt${cur === v ? ' sel' : ''}" data-v="${v}" aria-pressed="${cur === v}"><span>${tx}${typeof sm === 'string' ? `<small>${sm}</small>` : ''}</span></button>`).join('');
+function single(el, list, k){
+  el.querySelectorAll('.opts:not(.cn) .opt').forEach(b => b.onclick = () => { S[k] = b.dataset.v; el.querySelectorAll('.opts:not(.cn) .opt').forEach(x => x.classList.toggle('sel', x === b)); setTimeout(next, 220); });
+}
+
+function render(){
+  bars();
+  const id = STEPS[S.i], el = $('screen');
+  if (S.sub) return sub(el);
+  if (id === 'intro') {
+    el.innerHTML = `<section class="intro">${img('hero', 'Барселона').replace('<img', '<img class="bgimg"')}
+      <div class="ibar"><span>nagara</span><small>Барселона · на русском</small></div>
+      <div class="ibody">
+        <div class="kick">Частный гид в Барселоне</div>
+        <h1>Какой тур по Барселоне <em>подойдёт вам?</em></h1>
+        <p>3 коротких вопроса, и я покажу маршрут под вашу компанию. Свободные даты увидите сразу.</p>
+        <ul class="ticks"><li>Только ваша компания</li><li>На русском</li><li>30 секунд</li></ul>
+        <button class="btn" id="go">Подобрать тур</button>
+      </div></section>`;
+    $('go').onclick = next;
+
+  } else if (id === 'who') {
+    el.innerHTML = `<section class="step"><div class="kick">Вопрос 1 из ${S.who === 'host' ? 2 : 3}</div><h2>С кем вы будете в Барселоне?</h2><p class="sub">Прогулка только для вас и ваших близких, без чужих людей.</p>
+      <div class="opts">${optsHtml(WHO, S.who)}</div>
+      <div class="cnt" id="cnt" hidden><span>Сколько вас всего?</span><div class="opts cn">${[2,3,4,5,6].map(n => `<button class="opt${S.n === n ? ' sel' : ''}" data-n="${n}"><span>${n}</span></button>`).join('')}<button class="opt${S.n === 7 ? ' sel' : ''}" data-n="7"><span>7+</span></button></div></div></section>`;
+    const ask = () => { const w = WHO.find(x => x[0] === S.who); $('cnt').hidden = !w || w[3] > 0; if (!$('cnt').hidden) $('cnt').scrollIntoView({behavior:'smooth', block:'nearest'}); };
+    el.querySelectorAll('.opts:not(.cn) .opt').forEach(b => b.onclick = () => {
+      S.who = b.dataset.v; const w = WHO.find(x => x[0] === S.who);
+      el.querySelectorAll('.opts:not(.cn) .opt').forEach(x => x.classList.toggle('sel', x === b));
+      if (w[3]) { S.n = w[3]; setTimeout(next, 220); } else { if (S.n < 2) S.n = 0; ask(); }
+    });
+    el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { S.n = +b.dataset.n; el.querySelectorAll('[data-n]').forEach(x => x.classList.toggle('sel', x === b)); setTimeout(next, 220); });
+    if (S.who) ask();
+
+  } else if (id === 'been') {
+    el.innerHTML = `<section class="step"><div class="kick">Вопрос 2 из 3</div><h2>Вы уже знаете Барселону?</h2>
+      <div class="opts">${optsHtml(BEEN, S.been)}</div></section>`;
+    single(el, BEEN, 'been');
+
+  } else if (id === 'life') {
+    el.innerHTML = `<section class="step"><div class="kick">${S.who === 'host' ? 'Вопрос 2 из 2' : 'Вопрос 3 из 3'}</div><h2>${S.who === 'host' ? 'Как любят отдыхать ваши гости?' : 'Как вы любите отдыхать?'}</h2><p class="sub">Выберите то, что ближе всего.</p>
+      <div class="opts">${optsHtml(LIFE, S.life)}</div></section>`;
+    single(el, LIFE, 'life');
+
+  } else if (id === 'tours') {
+    const r = rank();
+    // Машина первой только для тех, кто хочет за город; иначе она последняя в списке
+    const best = (r[0].car && S.life !== 'nature' ? r.find(x => !x.car) : r[0]).id;
+    if (!S.tour || S.for !== seg()) { S.tour = best; S.for = seg(); S.sel = ''; }
+    if (S.n > 6) {
+      el.innerHTML = `<section class="step"><div class="kick">Большая компания</div><h2>Для вас соберу отдельный формат</h2>
+        <p class="sub">Больше 6 человек: подберу маршрут и цену лично. Напишите мне, заявка уже заполнена.</p>
+        <div class="foot"><a class="btn" id="wa7" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(`Здравствуйте, Андрей! Нас больше 6 человек.\nКто мы: ${lbl(WHO,S.who)}\nБарселона: ${lbl(BEEN,S.been).toLowerCase()}\nСтиль: ${lbl(LIFE,S.life).toLowerCase()}\nСегмент: ${seg()}\nИсточник: ${src}`)}">Написать в WhatsApp</a></div></section>`;
+      $('wa7').onclick = () => track('wa_big');
+      return;
+    }
+    const bt = r.find(x => x.id === best);
+    const order = [bt, ...r.filter(x => !x.car && x !== bt), ...r.filter(x => x.car && x !== bt)];
+    el.innerHTML = `<section class="step"><div class="kick">Подобрал по вашим ответам</div><h2>Вот прогулка, которая вам понравится</h2><p class="sub">Первой стоит та, что подходит лучше всего. Хотите другую, просто нажмите на неё.</p>
+      ${order.map(x => `<button type="button" class="feat${x.id === S.tour ? ' sel' : ''}" data-t="${x.id}" aria-pressed="${x.id === S.tour}">
+        <div class="fimg">${img(x.id, x.ph)}${x.id === best ? '<span class="badge">Лучше всего подходит</span>' : ''}<span class="tick">✓ Выбрано</span><h3>${x.n}</h3></div>
+        <div class="fbody">${metaHtml(x)}<p>${x.ab}</p>
+        <p class="why"><b>Вам подойдёт:</b><span>${why(x)[0].toUpperCase() + why(x).slice(1)}.</span></p></div>
+      </button>`).join('')}
+      <div class="foot"><button class="btn" id="ok">Выбрать дату и время</button></div></section>`;
+    el.querySelectorAll('.feat').forEach(b => b.onclick = () => { S.tour = b.dataset.t; S.sel = ''; el.querySelectorAll('.feat').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-pressed', x === b); }); track('swap_' + S.tour); });
+    $('ok').onclick = () => { track('tour_' + S.tour); next(); };
+
+  } else if (id === 'date') {
+    const t = tour(); pickFirst();
+    const soon = S.been === 'here' ? `<p class="hint">Нужно раньше, завтра или сегодня? <a target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(`Здравствуйте, Андрей! Мы уже в Барселоне, хотим тур «${t.n}» в ближайшие дни. Нас: ${S.n}. Сегмент: ${seg()}`)}">Напишите мне</a>, посмотрю, что можно сделать.</p>` : '';
+    el.innerHTML = `<section class="step"><div class="kick">Почти готово</div><h2>Выберите дату и время</h2>
+      <div class="chosen"><span class="thumb">${img(t.id, t.ph)}</span><div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></div></div>
+      <div class="cal"><div class="calhead"><button id="pv" aria-label="Предыдущий месяц">‹</button><strong id="mon"></strong><button id="nx" aria-label="Следующий месяц">›</button></div>
+      <div class="days" id="days"></div><div class="legend"><span><s>12</s> занято</span></div></div>
+      <div class="slots" id="slots"></div>${soon}
+      <div class="foot"><button class="btn" id="ok">Дальше</button></div></section>`;
+    $('pv').onclick = () => { S.view = new Date(S.view.getFullYear(), S.view.getMonth() - 1, 1); cal(); };
+    $('nx').onclick = () => { S.view = new Date(S.view.getFullYear(), S.view.getMonth() + 1, 1); cal(); };
+    $('days').onclick = e => { const b = e.target.closest('.day'); if (!b || b.disabled) return; S.sel = b.dataset.k; S.tm = ''; cal(); };
+    $('slots').onclick = e => { const b = e.target.closest('.tm'); if (!b) return; S.tm = b.dataset.h; cal(); };
+    $('ok').onclick = () => { if (S.sel && S.tm) next(); };
+    cal();
+
+  } else if (id === 'pay') {
+    const t = tour(), n = Math.min(S.n, 6), total = price(t, n), dep = Math.round(total / 2);
+    const ref = [t.id, S.sel, S.tm.replace(':',''), n + 'p', '50'].join('_');
+    el.innerHTML = `<section class="step"><div class="kick">Последний шаг</div><h2>Закрепим за вами дату</h2>
+      <div class="sum"><div class="sumtop"><span class="thumb">${img(t.id, t.ph)}</span><div><b>${esc(t.n)}</b><small>${esc(fmt(S.sel))} · ${esc(slotTxt(t, S.tm))}</small></div></div>
+        <dl><dt>Человек</dt><dd>${n}</dd><dt>Формат</dt><dd>${t.car ? 'на машине, только ваша компания' : 'пешком, только ваша компания'}</dd></dl>
+        <div class="tot"><span>Итого</span><div><strong>${total} €</strong><small>сейчас ${dep} €, остаток в день тура</small></div></div></div>
+      <div class="fields"><label>Как вас зовут<input id="nm" autocomplete="given-name" value="${esc(S.name)}" placeholder="Имя"></label>
+      <label>WhatsApp для подтверждения<input id="ph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(S.phone)}" placeholder="+7 … или +34 …"></label></div>
+      <p class="err" id="err"></p>
+      <ul class="trust">
+        <li>${IC.cal}<div><b>Отмена за 7 дней и раньше</b><span>верну предоплату; перенос даты обсудим в WhatsApp</span></div></li>
+        <li>${IC.chat}<div><b>Подтверждение сразу в WhatsApp</b><span>место встречи и детали пришлю после оплаты</span></div></li>
+        <li>${IC.gift}<div><b>После тура</b><span>пришлю свою подборку ресторанов и районов</span></div></li>
+      </ul>
+      <div class="gcard"><span class="ava">А</span><div><b>Андрей, ваш гид</b><span>Живу в Барселоне, вожу только свои маршруты. <a href="https://instagram.com/nagara.barcelona" target="_blank" rel="noopener">@nagara.barcelona</a></span></div></div>
+      <div class="foot static"><a class="btn" id="pay" href="#">${IC.lock}Внести предоплату ${dep} €</a>
+      <div class="payico"><span>VISA</span><span>MASTERCARD</span><span>STRIPE</span></div>
+      <div class="paynote">Карта РФ или не из ЕС? <a id="alt" href="#">Напишите мне в WhatsApp, пришлю реквизиты</a></div>
+      <p class="note">Бронируя, вы принимаете <a href="${SITE}#oferta" target="_blank" rel="noopener">условия отмены</a></p></div></section>`;
+    const check = () => {
+      S.name = $('nm').value.trim(); S.phone = $('ph').value.trim();
+      const miss = [!S.name && 'имя', S.phone.replace(/\D/g,'').length < 8 && 'номер WhatsApp'].filter(Boolean);
+      $('err').textContent = miss.length ? 'Укажите ' + miss.join(' и ') + '.' : '';
+      if (miss.length) $('nm').scrollIntoView({behavior:'smooth', block:'center'});
+      return !miss.length;
+    };
+    const sync = () => { if (STRIPE) $('pay').href = `${STRIPE}?prefilled_amount=${dep*100}&client_reference_id=${ref}&locale=ru`; };
+    if (window.top !== window) $('pay').target = '_blank'; // внутри предпросмотра (iframe) открываем Stripe в новой вкладке
+    el.querySelectorAll('input').forEach(i => i.oninput = () => { $('err').textContent = ''; S.name = $('nm').value.trim(); S.phone = $('ph').value.trim(); sync(); });
+    sync();
+    $('pay').onclick = e => {
+      if (!check()) { e.preventDefault(); return; }
+      if (!STRIPE) { e.preventDefault(); $('err').textContent = 'Оплата картой заработает, когда подключим Stripe. Пока выберите оплату рублями, картой не из ЕС или Wise.'; return; }
+      const bk = {tour:t.id, date:S.sel, tm:S.tm, n, total, dep, full:false, name:S.name, phone:S.phone, wish:'', ref, quiz:{who:S.who, been:S.been, life:S.life, seg:seg(), src}};
+      try { localStorage.setItem('nagara_booking', JSON.stringify(bk)); } catch(err) {}
+      track('pay_click');
+    };
+    // Оплата картой РФ / не из ЕС / Wise / криптой: сразу чат WhatsApp с готовой заявкой (решение Андрея 2026-12-19)
+    const waText = () => ['Здравствуйте, Андрей! Хочу забронировать тур (через квиз).', `Тур: ${t.n}`, `Дата: ${fmt(S.sel)}, ${slotTxt(t, S.tm)}`, `Нас: ${n}`, `Стоимость: ${total} €, предоплата 50%: ${dep} €`,
+      'Хочу оплатить картой РФ / не из ЕС / Wise / криптой, пришлите реквизиты.', `Имя: ${S.name}`, `WhatsApp: ${S.phone}`, `Код: ${ref}`, `Сегмент: ${seg()}`].join('\n');
+    $('alt').onclick = e => {
+      e.preventDefault(); if (!check()) return; track('alt_click');
+      post({type:'lead', method:'перевод', tour:t.n, date:S.sel, tm:S.tm, dur:t.dur, n, total, dep, name:S.name, phone:S.phone, ref, seg:seg(), src});
+      const url = `https://wa.me/${WA}?text=${encodeURIComponent(waText())}`;
+      if (window.top !== window) window.open(url, '_blank'); else location.href = url;
+    };
+  }
+}
+
+// ===== Календарь =====
+function pickFirst(){
+  const t = tour();
+  if (S.sel && free(S.sel, t) && parse(S.sel) >= add(LEAD)) return;
+  S.sel = ''; S.tm = '';
+  for (let n = LEAD; n < 200; n++) { const d = add(n), k = key(d); if (free(k, t)) { S.sel = k; S.view = new Date(d.getFullYear(), d.getMonth(), 1); return; } }
+}
+function cal(){
+  const t = tour(), first = add(LEAD), y = S.view.getFullYear(), m = S.view.getMonth();
+  $('mon').textContent = S.view.toLocaleDateString('ru-RU', {month:'long', year:'numeric'}).replace(/\s*г\.?$/,'');
+  const start = (new Date(y, m, 1).getDay() + 6) % 7, len = new Date(y, m + 1, 0).getDate();
+  let h = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(start);
+  for (let d = 1; d <= len; d++) {
+    const k = key(new Date(y, m, d)), early = new Date(y, m, d) < first, ok = !early && free(k, t);
+    h += `<button type="button" class="day${k === S.sel ? ' sel' : ''}${!early && !ok ? ' busy' : ''}" data-k="${k}"${ok ? '' : ' disabled'} aria-label="${k}${ok ? '' : early ? ', недоступно' : ', занято'}">${d}</button>`;
+  }
+  $('days').innerHTML = h;
+  const now = add(0); now.setDate(1); $('pv').disabled = S.view <= now;
+  const fs = S.sel ? sl(t, S.sel).filter(x => slotFree(S.sel, t, x)) : [];
+  if (!fs.includes(S.tm)) S.tm = fs.length === 1 ? fs[0] : '';
+  $('slots').innerHTML = !fs.length ? '<span>Выберите дату, и я покажу время</span>'
+    : `<span>Начало, ${esc(fmt(S.sel))}</span><div class="tms">` + fs.map(x => `<button type="button" class="tm${x === S.tm ? ' sel' : ''}" data-h="${x}" aria-pressed="${x === S.tm}">${tmLabel(t, x)}</button>`).join('') + '</div>';
+  $('ok').disabled = !(S.sel && S.tm);
+}
+
+// ===== Аналитика: шаг + сегмент. Подключите Meta Pixel / GA, и события пойдут туда =====
+function track(step){ try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({event:'quiz_step', step, seg:seg(), src}); if (window.fbq) fbq('trackCustom', 'quiz_' + step, {seg:seg()}); } catch(e) {} }
+
+$('back').onclick = () => { if (S.sub === 'alt') { S.sub = ''; render(); return; } if (S.sub) return; let i = S.i - 1; if (skip(i)) i--; go(i); };
+// ===== Экраны после выбора оплаты =====
+function lead(method){
+  const t = tour(), n = Math.min(S.n, 6), total = price(t, n);
+  return {type:'alt', method, tour:t.n, date:fmt(S.sel), time:slotTxt(t, S.tm), n, total, dep:Math.round(total/2), name:S.name, phone:S.phone, seg:seg(), src};
+}
+function sub(el){
+  $('bars').querySelectorAll('i').forEach(i => i.classList.add('on'));
+  if (S.sub === 'alt') {
+    const M = [['rub','Рублями, картой РФ'],['card','Картой не из ЕС'],['wise','Через Wise'],['crypto','Криптовалютой']];
+    el.innerHTML = `<section class="step"><div class="kick">Оплата переводом</div><h2>Я напишу вам в WhatsApp</h2>
+      <p class="sub">Пришлю реквизиты и закреплю дату за вами. Обычно отвечаю в течение часа, с 9:00 до 21:00.</p>
+      <div class="opts" id="m">${M.map(([v,tx]) => `<button class="opt${S.method === v ? ' sel' : ''}" data-v="${v}"><span>${tx}</span></button>`).join('')}</div>
+      <div class="fields"><label>Ваш WhatsApp<input id="ph2" type="tel" inputmode="tel" autocomplete="tel" value="${esc(S.phone)}" placeholder="+7 … или +34 …"></label></div>
+      <p class="err" id="err"></p>
+      <div class="foot"><button class="btn" id="send">Жду сообщения</button><p class="note">Дата держится за вами 24 часа, пока ждём перевод.</p></div></section>`;
+    $('m').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; S.method = b.dataset.v; $('m').querySelectorAll('.opt').forEach(x => x.classList.toggle('sel', x === b)); };
+    $('send').onclick = () => {
+      S.phone = $('ph2').value.trim();
+      const miss = [!S.method && 'способ оплаты', S.phone.replace(/\D/g,'').length < 8 && 'номер WhatsApp'].filter(Boolean);
+      $('err').textContent = miss.length ? 'Укажите ' + miss.join(' и ') + '.' : '';
+      if (miss.length) return;
+      const data = lead((M.find(x => x[0] === S.method) || [])[1]);
+      if (HOOK) { try { fetch(HOOK, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(data)}); } catch(e) {} }
+      track('alt_sent'); S.sub = 'sent'; render();
+    };
+  } else if (S.sub === 'sent') {
+    const t = tour();
+    el.innerHTML = `<section class="step done"><div class="dimg">${img(t.id, t.ph)}</div><div class="kick">Заявка у меня</div><h1>Спасибо, <em>${esc(S.name)}!</em></h1>
+      <p>Я напишу вам в WhatsApp на номер ${esc(S.phone)}, пришлю реквизиты и подтвержу бронь.</p>
+      <div class="sum"><dl>${[['Тур', t.n], ['Дата', fmt(S.sel)], ['Время', slotTxt(t, S.tm)]].map(([a,b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
+      <div class="foot static"><p class="note">Не пришло сообщение за пару часов? <a target="_blank" rel="noopener" href="https://wa.me/${WA}">Напишите мне сами</a></p></div></section>`;
+    $('back').disabled = true;
+  } else if (S.sub === 'paid') {
+    let b = null; try { b = JSON.parse(localStorage.getItem('nagara_booking') || 'null'); } catch(e) {}
+    const t = b && T.find(x => x.id === b.tour);
+    const text = t ? ['Здравствуйте, Андрей! Я оплатил(а) предоплату картой.', `Тур: ${t.n}`, `Дата: ${fmt(b.date)}, ${slotTxt(t, b.tm)}`, `Нас: ${b.n}`, `Оплачено: ${b.dep} € из ${b.total} €`, `Имя: ${b.name}`, `WhatsApp: ${b.phone}`, `Код брони: ${b.ref}`].join('\n')
+      : 'Здравствуйте, Андрей! Я оплатил(а) тур картой, хочу подтвердить бронь.';
+    const wa = `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
+    el.innerHTML = `<section class="step done"><div class="dimg">${img(t ? t.id : 'hero', '')}</div><div class="kick">Оплата прошла</div><h1>Вы едете <em>со мной!</em></h1>
+      <p>${t ? `${esc(t.n)}, ${esc(fmt(b.date))}, ${esc(slotTxt(t, b.tm))}.` : ''} Сейчас откроется WhatsApp: отправьте сообщение, и я сразу пришлю место встречи и детали.</p>
+      <div class="foot static"><a class="btn" id="wa" href="${wa}">Открыть чат с Андреем</a><p class="note">Если WhatsApp не открылся сам, нажмите кнопку.</p></div></section>`;
+    $('back').disabled = true;
+    track('paid');
+    if (t) post({type:'paid', tour:t.n, date:b.date, tm:b.tm, dur:t.dur, n:b.n, total:b.total, dep:b.dep, name:b.name, phone:b.phone, ref:b.ref, seg:(b.quiz||{}).seg, src:(b.quiz||{}).src});
+    setTimeout(() => { location.href = wa; }, 1500);
+  }
+}
+
+if (location.hash === '#paid') { S.sub = 'paid'; S.i = STEPS.length - 1; }
+render(); track(S.sub || 'intro');
+}
+</script>
+</body>
+</html>
