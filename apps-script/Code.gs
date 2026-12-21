@@ -4,7 +4,9 @@
  *  1) отдаёт квизу занятые часы из календаря «nagara туры» (GET);
  *  2) после оплаты картой (Stripe) проверяет платёж, ставит тур в календарь и шлёт Андрею WhatsApp (POST type=paid);
  *  3) при оплате переводом ставит «ДЕРЖУ» на 24 часа и шлёт WhatsApp (POST type=lead);
- *  4) каждую заявку и оплату записывает строкой в Google Таблицу «nagara клиенты» (база контактов).
+ *  4) каждую заявку и оплату записывает строкой в Google Таблицу «nagara клиенты» (база контактов);
+ *  5) пишет шаги квиза в лист «Воронка» той же таблицы (аналитика, POST type=step);
+ *  6) каждое уведомление дублирует письмом на почту владельца скрипта.
  *
  * Свойства скрипта (Project Settings → Script properties):
  *   WA_PHONE       номер Андрея для уведомлений, без плюса (306984563136)
@@ -50,6 +52,7 @@ function doPost(e) {
   try {
     if (b.type === 'paid') return json_(paid_(b));
     if (b.type === 'lead') return json_(lead_(b));
+    if (b.type === 'step') return json_(step_(b));
     return json_({ok: false});
   } finally { lock.releaseLock(); }
 }
@@ -114,6 +117,34 @@ function sheet_() {
   }
   return ss.getSheets()[0];
 }
+// ===== 5. Воронка: каждый шаг квиза строкой; лист «Сводка» считает уникальных посетителей по шагам =====
+const STEPS_ORDER = ['intro', 'who', 'been', 'life', 'tours', 'date', 'pay', 'pay_click', 'paid', 'alt_click', 'alt_sent'];
+function funnel_() {
+  const ss = sheet_().getParent();
+  let sh = ss.getSheetByName('Воронка');
+  if (!sh) {
+    sh = ss.insertSheet('Воронка');
+    sh.appendRow(['Когда', 'Посетитель', 'Шаг', 'Сегмент', 'Источник']);
+    sh.setFrozenRows(1);
+    const sum = ss.insertSheet('Сводка');
+    sum.appendRow(['Шаг', 'Посетителей', '% от начала']);
+    STEPS_ORDER.forEach((st, i) => sum.appendRow([st,
+      '=IFERROR(COUNTUNIQUE(FILTER(Воронка!B:B, Воронка!C:C="' + st + '")), 0)',
+      '=IF($B$2=0, "", B' + (i + 2) + '/$B$2)']));
+    sum.getRange('C2:C' + (STEPS_ORDER.length + 1)).setNumberFormat('0%');
+    sum.setFrozenRows(1);
+  }
+  return sh;
+}
+function step_(b) {
+  if (!b.step) return {ok: false};
+  try {
+    funnel_().appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), String(b.sid || '').slice(0, 12),
+      String(b.step).slice(0, 40), String(b.seg || '').slice(0, 40), String(b.src || '').slice(0, 80)]);
+  } catch (err) { Logger.log('Воронка: ' + err); }
+  return {ok: true};
+}
+
 function contact_(b, status, method) {
   try {
     sheet_().appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), status, b.name || '', "'" + (b.phone || ''),
@@ -155,6 +186,9 @@ function lead_(b) {
 }
 
 function notify_(text) {
+  try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'nagara: ' + text.split('\n')[0], text);
+  } catch (err) { Logger.log('Почта: ' + err); }
   const phone = prop_('WA_PHONE'), key = prop_('CALLMEBOT_KEY');
   if (!phone || !key) return;
   UrlFetchApp.fetch('https://api.callmebot.com/whatsapp.php?phone=' + phone + '&text=' + encodeURIComponent(text) + '&apikey=' + key,
@@ -165,5 +199,6 @@ function notify_(text) {
 function test() {
   Logger.log('Календарь: ' + cal_().getName());
   Logger.log('Таблица клиентов: ' + sheet_().getParent().getUrl());
+  funnel_();
   notify_('Проверка: квиз nagara подключён ✅');
 }
