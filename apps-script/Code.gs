@@ -241,7 +241,6 @@ function clientMail_(b) {
   const phone = prop_('WA_PHONE');
   const waTxt = 'Здравствуйте, Андрей! Я забронировал(а) тур «' + b.tour + '» на ' + dateRu_(b) + ', ' + b.tm + '. Имя: ' + b.name + '. Код брони: ' + b.ref;
   const wa = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(waTxt);
-  const pic = 'https://raw.githubusercontent.com/Money4dust/nagara-quiz/test/img/' + (TOUR_IMG[b.tour] || 'hero') + '.jpg';
   const rows = [['Тур', b.tour], ['Дата', dateRu_(b)], ['Время', b.tm], ['Человек', b.n], ['Оплачено', b.dep + ' €'],
     ['Остаток', rest > 0 ? rest + ' € в день тура' : 'нет'], ['Место встречи', meet]];
   const text = ['Здравствуйте, ' + (b.name || '') + '!', '', 'Спасибо за предоплату! Жду вас на туре «' + b.tour + '» ' + dateRu_(b) + ' в ' + b.tm + '.', '']
@@ -250,7 +249,6 @@ function clientMail_(b) {
   const html =
     '<div style="background:#F4EDE3;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;color:#1C2326">' +
     '<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">' +
-    '<img src="' + pic + '" width="520" style="display:block;width:100%;height:auto" alt="">' +
     '<div style="padding:24px">' +
     '<div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8a8178">Предоплата получена</div>' +
     '<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:28px;margin:8px 0 12px">Спасибо, ' + esc_(b.name) + '!</h1>' +
@@ -263,7 +261,7 @@ function clientMail_(b) {
     '<p style="font-size:15px;margin:18px 0 0">До встречи в Барселоне!<br>Андрей, <a href="https://instagram.com/nagara.barcelona" style="color:#B5532F">nagara.barcelona</a></p>' +
     '</div></div></div>';
   try {
-    MailApp.sendEmail(b.email, 'Бронь подтверждена: ' + b.tour + ', ' + dateRu_(b), text, {htmlBody: html, name: 'Андрей · nagara.barcelona'});
+    MailApp.sendEmail(b.email, 'Ваш тур ' + dateRu_(b) + ': ' + b.tour, text, {htmlBody: html, name: 'Андрей nagara.barcelona', replyTo: Session.getEffectiveUser().getEmail()});
   } catch (err) { Logger.log('Письмо клиенту: ' + err); }
   return html;
 }
