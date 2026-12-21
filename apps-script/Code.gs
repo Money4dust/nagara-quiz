@@ -7,7 +7,9 @@
  *  4) каждую заявку и оплату записывает строкой в Google Таблицу «nagara клиенты» (база контактов);
  *  5) пишет шаги квиза в лист «Воронка» той же таблицы (аналитика, POST type=step);
  *  6) каждое уведомление шлёт Андрею письмом (с кнопкой «Написать клиенту в WhatsApp»), в Telegram — если настроен;
- *  7) после оплаты картой шлёт клиенту письмо «Бронь подтверждена» (почту берёт из Stripe, нужен STRIPE_KEY).
+ *  7) после оплаты картой шлёт клиенту письмо «Бронь подтверждена» (почту берёт из Stripe, нужен STRIPE_KEY);
+ *  8) принимает вебхук Stripe checkout.session.completed (тот же адрес веб-приложения): бронь оформляется,
+ *     даже если клиент закрыл страницу после оплаты. Данные квиза приходят заранее (POST type=pend).
  *
  * Свойства скрипта (Project Settings → Script properties):
  *   WA_PHONE       номер Андрея для уведомлений, без плюса (306984563136)
@@ -53,6 +55,8 @@ function doPost(e) {
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ok: false}); }
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
+    if (b.object === 'event' && b.type === 'checkout.session.completed') return json_(hook_(b));
+    if (b.type === 'pend') return json_(pend_(b));
     if (b.type === 'paid') return json_(paid_(b));
     if (b.type === 'lead') return json_(lead_(b));
     if (b.type === 'step') return json_(step_(b));
@@ -180,9 +184,38 @@ function stripeSession_(ref) {
   return {paid: s.payment_status === 'paid', email: cd.email || s.customer_email || '', name: cd.name || ''};
 }
 
-function paid_(b) {
+// Бронь, которую клиент собирается оплатить: держим 6 часов, чтобы вебхук Stripe знал имя, WhatsApp и сегмент
+function pend_(b) {
+  if (!b.ref) return {ok: false};
+  CacheService.getScriptCache().put('bk_' + b.ref, JSON.stringify(b), 21600);
+  return {ok: true};
+}
+// Туры по id из кода брони (как в квизе)
+const TOURS = {gaudi: ['Гауди против всех', 150], gotika: ['Готика, которой не было', 150], oneday: ['Барселона за один день', 240],
+  sunset: ['Барселона старых денег', 210], car: ['Каталония с гидом на машине', 600]};
+// Вебхук Stripe checkout.session.completed: сессию перепроверяем по ключу, поэтому подделать оплату нельзя
+function hook_(ev) {
+  const id = ((ev.data || {}).object || {}).id, key = prop_('STRIPE_KEY');
+  if (!id || !key) return {ok: false};
+  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(id), {headers: {Authorization: 'Bearer ' + key}, muteHttpExceptions: true});
+  if (r.getResponseCode() !== 200) { Logger.log('Stripe hook: ' + r.getResponseCode()); return {ok: false}; }
+  const s = JSON.parse(r.getContentText()), ref = s.client_reference_id || '';
+  if (s.payment_status !== 'paid' || !ref) return {ok: true, skip: true};
+  const cd = s.customer_details || {};
+  let b = null; try { b = JSON.parse(CacheService.getScriptCache().get('bk_' + ref) || 'null'); } catch (err) {}
+  if (!b) { // нет данных из квиза: собираем бронь из кода брони
+    const [tid, date, hm, np] = ref.split('_'), t = TOURS[tid] || [tid, 150];
+    b = {tour: t[0], dur: t[1], date: date, tm: String(hm).slice(0, 2) + ':' + String(hm).slice(2, 4), n: parseInt(np, 10) || 1,
+      dep: Math.round((s.amount_total || 0) / 100), name: cd.name || '', phone: cd.phone || '', ref: ref, src: 'stripe'};
+    b.total = b.dep * 2;
+  }
+  b.dep = Math.round((s.amount_total || 0) / 100) || b.dep;
+  return paid_(b, {paid: true, email: cd.email || s.customer_email || '', name: cd.name || ''});
+}
+
+function paid_(b, known) {
   if (!b.ref || exists_(b)) return {ok: true, dup: true};
-  const st = stripeSession_(b.ref), ok = st ? st.paid : null;
+  const st = known || stripeSession_(b.ref), ok = st ? st.paid : null;
   if (st) b.email = st.email;
   if (ok === false) { contact_(b, '⚠️ Платёж не найден', 'карта (Stripe)'); notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, ''), confirmLink_(b), b); return {ok: false}; }
   const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
@@ -278,6 +311,14 @@ function tgSetup() {
   PropertiesService.getScriptProperties().setProperty('TG_CHAT', String(m.chat.id));
   tg_('Готово ✅ Сюда будут приходить брони с квиза nagara.');
   Logger.log('TG_CHAT = ' + m.chat.id);
+}
+
+// Ручной запуск: оформить последнюю оплату из Stripe так, будто пришёл вебхук (если бронь уже есть, ничего не повторит)
+function replayLastPaid() {
+  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions?limit=10', {headers: {Authorization: 'Bearer ' + prop_('STRIPE_KEY')}, muteHttpExceptions: true});
+  const s = (JSON.parse(r.getContentText()).data || []).filter(x => x.payment_status === 'paid')[0];
+  if (!s) { Logger.log('Оплат нет'); return; }
+  Logger.log(s.client_reference_id + ' → ' + JSON.stringify(hook_({object: 'event', type: 'checkout.session.completed', data: {object: {id: s.id}}})));
 }
 
 // Запустите один раз вручную: проверка календаря и WhatsApp
