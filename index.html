@@ -45,7 +45,7 @@ main{flex:1;display:flex;flex-direction:column}
 
 /* ===== Обложка ===== */
 .intro{position:relative;min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;color:#F7F3EC;background:#1d2224;overflow:hidden}
-.intro .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;animation:kb 18s ease-out both}
+.intro .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:66% 0%;transform-origin:66% 15%;animation:kb 18s ease-out both}
 @keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
 .intro::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,13,.5) 0%,rgba(10,12,13,0) 16%,rgba(10,12,13,.15) 26%,rgba(10,12,13,.72) 44%,rgba(10,12,13,.9) 70%,rgba(10,12,13,.95) 100%)}
 .intro>*:not(.bgimg){position:relative;z-index:1}
@@ -239,8 +239,8 @@ const STRIPE = 'https://buy.stripe.com/test_cNi3cu2Jo7iq8PI8h5grS00'; // ТЕС�
 const HOOK = '';                // старое поле, не используется
 const CAL_API = 'https://script.google.com/macros/s/AKfycbygRHHI8uJHEtYlZHdObwH9DnY-pKMotjl2Gkez-II-1pzRzbLhZCemxd3IdxCEbuDI1w/exec';             // адрес веб-приложения Google Apps Script (deploy/apps-script/Code.gs): календарь + уведомления в WhatsApp
 const SITE = 'https://claude.ai/artifact/Bws6pd9batk8JRF9fEUw3d'; // адрес основного сайта (на своём домене: https://nagara.es/)
-// Фото туров: временные с Wikimedia Commons, заменить на свои (img/<id>.jpg)
-const IMG = {hero:'img/gaudi.jpg', gaudi:'img/gaudi.jpg', gotika:'img/gotika.jpg', oneday:'', sunset:'', car:'img/car.jpg'};
+// Фото туров: сгенерированы Андреем в Gemini (стиль плёнка, 2:1), img/<id>.jpg
+const IMG = {hero:'img/hero.jpg', gaudi:'img/gaudi.jpg', gotika:'img/gotika.jpg', oneday:'img/oneday.jpg', sunset:'img/sunset.jpg', car:'img/car.jpg'};
 const LEAD = 0, GAP = 60, BUF = 60, MAXDAY = 2, SUMMER = [5,6,7,8,9]; // LEAD: бронь минимум за N дней (0 = можно на сегодня); GAP: минут до начала при брони на сегодня
 const T = [
  {id:'gaudi', ab:'Его хоронил весь город, а за несколько дней до этого его приняли на улице за бродягу. Мы пройдём жизнь Гауди в обратную сторону, от Саграды до первых домов, и после этой прогулки вы уже не сможете смотреть на его фасады как на открытки.', ph:'Саграда Фамилия',  n:'Гауди против всех',           d:'2,5 часа · пешком, умеренно', p:200, slots:['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'], dur:150, h:'Начнём у Саграды и пойдём назад во времени, к тому, с чего всё началось.', in:['Саграда снаружи: как читать фасады','Педрера, Каса Батльо и соперники Гауди','Финал у Каса Кальвет на площади Каталонии']},
