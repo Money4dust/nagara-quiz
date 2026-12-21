@@ -121,7 +121,7 @@ function sheet_() {
   return ss.getSheets()[0];
 }
 // ===== 5. Воронка: каждый шаг квиза строкой; лист «Сводка» считает уникальных посетителей по шагам =====
-const STEPS_ORDER = ['intro', 'who', 'been', 'life', 'tours', 'date', 'pay', 'pay_click', 'paid', 'alt_click', 'alt_sent'];
+const STEPS_ORDER = ['intro', 'who', 'been', 'life', 'tours', 'date', 'pay', 'pay_click', 'paid', 'paid_wa', 'alt_click', 'alt_sent'];
 function funnel_() {
   const ss = sheet_().getParent();
   let sh = ss.getSheetByName('Воронка');
@@ -200,26 +200,37 @@ function dateRu_(b) {
   const M = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   return d + ' ' + M[m - 1] + ' ' + y;
 }
+const TOUR_IMG = {'Гауди против всех': 'gaudi', 'Готика, которой не было': 'gotika', 'Каталония с гидом на машине': 'car', 'Барселона за один день': 'oneday', 'Барселона старых денег': 'sunset'};
 function clientMail_(b) {
   const rest = Number(b.total) - Number(b.dep), meet = MEET[b.tour] || 'пришлю в WhatsApp накануне';
-  const waTxt = 'Здравствуйте, Андрей! Я оплатил(а) предоплату. Тур: ' + b.tour + ', ' + dateRu_(b) + ' в ' + b.tm + ', нас ' + b.n + '. Код брони: ' + b.ref;
-  const wa = 'https://wa.me/' + prop_('WA_PHONE') + '?text=' + encodeURIComponent(waTxt);
-  const rows = [['Тур', b.tour], ['Дата', dateRu_(b) + ', ' + b.tm], ['Человек', b.n], ['Предоплата', b.dep + ' € оплачено'],
-    ['Остаток', rest > 0 ? rest + ' € в день тура' : 'нет'], ['Место встречи', meet], ['Код брони', b.ref]];
-  const text = ['Здравствуйте, ' + (b.name || '') + '!', '', 'Вы внесли предоплату и забронировали тур, спасибо!', '']
+  const phone = prop_('WA_PHONE');
+  const waTxt = 'Здравствуйте, Андрей! Я забронировал(а) тур «' + b.tour + '» на ' + dateRu_(b) + ', ' + b.tm + '. Имя: ' + b.name + '. Код брони: ' + b.ref;
+  const wa = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(waTxt);
+  const pic = 'https://raw.githubusercontent.com/Money4dust/nagara-quiz/test/img/' + (TOUR_IMG[b.tour] || 'hero') + '.jpg';
+  const rows = [['Тур', b.tour], ['Дата', dateRu_(b)], ['Время', b.tm], ['Человек', b.n], ['Оплачено', b.dep + ' €'],
+    ['Остаток', rest > 0 ? rest + ' € в день тура' : 'нет'], ['Место встречи', meet]];
+  const text = ['Здравствуйте, ' + (b.name || '') + '!', '', 'Спасибо за предоплату! Жду вас на туре «' + b.tour + '» ' + dateRu_(b) + ' в ' + b.tm + '.', '']
     .concat(rows.map(r => r[0] + ': ' + r[1]))
-    .concat(['', 'Напишите мне в WhatsApp, чтобы мы были на связи: ' + wa, '', 'До встречи в Барселоне!', 'Андрей, nagara.barcelona']).join('\n');
-  const html = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#222;max-width:520px">' +
-    '<p>Здравствуйте, ' + esc_(b.name) + '!</p><p><b>Вы внесли предоплату и забронировали тур, спасибо!</b></p>' +
-    '<table style="border-collapse:collapse;margin:12px 0">' + rows.map(r => '<tr><td style="padding:4px 16px 4px 0;color:#777">' + esc_(r[0]) +
-    '</td><td style="padding:4px 0">' + esc_(r[1]) + '</td></tr>').join('') + '</table>' +
-    '<p>Напишите мне в WhatsApp, чтобы мы были на связи. Там же пришлю детали встречи.</p>' +
-    '<p><a href="' + wa + '" style="display:inline-block;background:#25D366;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px">Написать Андрею в WhatsApp</a></p>' +
-    '<p style="color:#777;font-size:13px">Если планы изменятся, напишите мне. Отмена менее чем за 7 дней: предоплата не возвращается, перенос при свободных датах.</p>' +
-    '<p>До встречи в Барселоне!<br>Андрей, <a href="https://instagram.com/nagara.barcelona">nagara.barcelona</a></p></div>';
+    .concat(['', 'Напишите мне в WhatsApp, чтобы мы были на связи: +' + phone, '', 'До встречи в Барселоне!', 'Андрей, nagara.barcelona']).join('\n');
+  const html =
+    '<div style="background:#F4EDE3;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;color:#1C2326">' +
+    '<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">' +
+    '<img src="' + pic + '" width="520" style="display:block;width:100%;height:auto" alt="">' +
+    '<div style="padding:24px">' +
+    '<div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8a8178">Предоплата получена</div>' +
+    '<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:28px;margin:8px 0 12px">Спасибо, ' + esc_(b.name) + '!</h1>' +
+    '<p style="font-size:15px;line-height:1.5;margin:0 0 16px">Жду вас на туре <b>«' + esc_(b.tour) + '»</b> ' + esc_(dateRu_(b)) + ' в ' + esc_(b.tm) + '.</p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px">' + rows.slice(1).map(r =>
+      '<tr><td style="padding:8px 0;border-top:1px solid #eee;color:#8a8178">' + esc_(r[0]) + '</td><td style="padding:8px 0;border-top:1px solid #eee;text-align:right">' + esc_(r[1]) + '</td></tr>').join('') + '</table>' +
+    '<p style="font-size:15px;line-height:1.5;margin:20px 0 14px">Напишите мне в WhatsApp, чтобы мы были на связи. Там пришлю детали встречи и отвечу на вопросы.</p>' +
+    '<a href="' + wa + '" style="display:block;text-align:center;background:#25D366;color:#fff;text-decoration:none;font-weight:bold;padding:14px;border-radius:10px">Написать Андрею в WhatsApp</a>' +
+    '<p style="font-size:12px;line-height:1.5;color:#8a8178;margin:18px 0 0">Если планы изменятся, напишите мне. При отмене менее чем за 7 дней предоплата не возвращается, перенос возможен при свободных датах.</p>' +
+    '<p style="font-size:15px;margin:18px 0 0">До встречи в Барселоне!<br>Андрей, <a href="https://instagram.com/nagara.barcelona" style="color:#B5532F">nagara.barcelona</a></p>' +
+    '</div></div></div>';
   try {
     MailApp.sendEmail(b.email, 'Бронь подтверждена: ' + b.tour + ', ' + dateRu_(b), text, {htmlBody: html, name: 'Андрей · nagara.barcelona'});
   } catch (err) { Logger.log('Письмо клиенту: ' + err); }
+  return html;
 }
 
 function lead_(b) {

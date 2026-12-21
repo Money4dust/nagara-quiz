@@ -87,6 +87,8 @@ main{flex:1;display:flex;flex-direction:column}
 .btn:active{transform:scale(.99)}
 .btn:disabled{opacity:.35;cursor:default}
 .btn svg{width:16px;height:16px}
+.btn.wa{background:#25D366;color:#fff}
+.done .sum dd{max-width:220px;justify-self:end}
 .note{font-size:13px;color:var(--mut);text-align:center;margin:0}
 .note a,.hint a,.paynote a{color:var(--acc)}
 .hint{font-size:14px;color:var(--mut);margin:14px 0 0}
@@ -246,6 +248,8 @@ const SITE = 'https://claude.ai/artifact/Bws6pd9batk8JRF9fEUw3d'; // адрес 
 // Фото туров: сгенерированы Андреем в Gemini (стиль плёнка, 2:1), img/<id>.jpg
 const IMG = {hero:'img/hero.jpg', gaudi:'img/gaudi.jpg', gotika:'img/gotika.jpg', oneday:'img/oneday.jpg', sunset:'img/sunset.jpg', car:'img/car.jpg'};
 const LEAD = 0, GAP = 60, BUF = 60, MAXDAY = 2, SUMMER = [5,6,7,8,9]; // LEAD: бронь минимум за N дней (0 = можно на сегодня); GAP: минут до начала при брони на сегодня
+// Места встречи (как в apps-script/Code.gs)
+const MEET = {gaudi:'Plaça de Gaudí, у пруда напротив Саграды', gotika:'Plaça Nova, у букв BARCELONA перед собором', car:'заберу вас от отеля'};
 const T = [
  {id:'gaudi', ab:'Его хоронил весь город, а за несколько дней до этого его приняли на улице за бродягу. Мы пройдём жизнь Гауди в обратную сторону, от Саграды до первых домов, и после этой прогулки вы уже не сможете смотреть на его фасады как на открытки.', ph:'Саграда Фамилия',  n:'Гауди против всех',           d:'2,5 часа · пешком, умеренно', p:200, slots:['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'], dur:150, h:'Начнём у Саграды и пойдём назад во времени, к тому, с чего всё началось.', in:['Саграда снаружи: как читать фасады','Педрера, Каса Батльо и соперники Гауди','Финал у Каса Кальвет на площади Каталонии']},
  {id:'gotika', ab:'Через двадцать минут вы перестанете видеть просто красивые улочки: под ногами окажется Рим, за углом площадь, где короли встречали Колумба, а самый знаменитый «древний» мост окажется милой подделкой. Город начнёт читаться слоями, как хороший роман.', ph:'Готический квартал', n:'Готика, которой не было',     d:'2,5 часа · пешком, умеренно', p:200, slots:['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'], dur:150, h:'Римский Барсино, легенда Карфагена, Колумб и улицы гильдий. Город слоями.', in:['Колонны римского храма во дворе жилого дома','Площадь Короля, где принимали Колумба','Что в «средневековом» квартале достроили в XX веке']},
@@ -588,12 +592,20 @@ function sub(el){
     const text = t ? ['Здравствуйте, Андрей! Я оплатил(а) предоплату картой.', `Тур: ${t.n}`, `Дата: ${fmt(b.date)}, ${slotTxt(t, b.tm)}`, `Нас: ${b.n}`, `Оплачено: ${b.dep} € из ${b.total} €`, `Имя: ${b.name}`, `WhatsApp: ${b.phone}`, `Код брони: ${b.ref}`].join('\n')
       : 'Здравствуйте, Андрей! Я оплатил(а) тур картой, хочу подтвердить бронь.';
     const wa = `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
-    el.innerHTML = `<section class="step done"><div class="dimg">${img(t ? t.id : 'hero', '')}</div><div class="kick">Оплата прошла</div><h1>Вы едете <em>со мной!</em></h1>
-      <p>${t ? `${esc(t.n)}, ${esc(fmt(b.date))}, ${esc(slotTxt(t, b.tm))}.` : ''} Подтверждение придёт вам на почту. Сейчас откроется WhatsApp: отправьте сообщение, и я сразу пришлю место встречи и детали.</p>
-      <div class="foot static"><a class="btn" id="wa" href="${wa}">Открыть чат с Андреем</a><p class="note">Если WhatsApp не открылся сам, нажмите кнопку.</p></div></section>`;
+    const fullDate = b ? parse(b.date).toLocaleDateString('ru-RU', {day:'numeric', month:'long'}) : '';
+    const rest = b ? b.total - b.dep : 0;
+    el.innerHTML = t ? `<section class="step done"><div class="dimg">${img(t.id, t.ph)}</div><div class="kick">Предоплата получена</div>
+      <h1>Спасибо, <em>${esc(b.name)}!</em></h1>
+      <p>Жду вас на туре «${esc(t.n)}» ${esc(fullDate)} в ${esc(b.tm)}. Подтверждение и все детали уже у вас на почте.</p>
+      <div class="sum"><dl>${[['Дата', fmt(b.date)], ['Время', slotTxt(t, b.tm)], ['Человек', b.n], ['Оплачено', b.dep + ' €'], ['Остаток', rest > 0 ? rest + ' € в день тура' : 'нет'], ['Место встречи', MEET[t.id] || 'пришлю в WhatsApp']].map(([x,y]) => `<dt>${x}</dt><dd>${esc(y)}</dd>`).join('')}</dl></div>
+      <div class="foot static"><a class="btn wa" id="wa" href="${wa}" target="_blank" rel="noopener">${IC.chat}Написать Андрею в WhatsApp</a>
+      <p class="note">Напишите мне, чтобы мы были на связи: там пришлю детали встречи и отвечу на вопросы.</p></div></section>`
+    : `<section class="step done"><div class="dimg">${img('hero', '')}</div><div class="kick">Предоплата получена</div><h1>Спасибо <em>за бронь!</em></h1>
+      <p>Подтверждение придёт вам на почту. Напишите мне в WhatsApp, чтобы мы были на связи.</p>
+      <div class="foot static"><a class="btn wa" id="wa" href="${wa}" target="_blank" rel="noopener">${IC.chat}Написать Андрею в WhatsApp</a></div></section>`;
     $('back').disabled = true;
+    $('wa').onclick = () => track('paid_wa');
     if (t) post({type:'paid', tour:t.n, date:b.date, tm:b.tm, dur:t.dur, n:b.n, total:b.total, dep:b.dep, name:b.name, phone:b.phone, ref:b.ref, seg:(b.quiz||{}).seg, src:(b.quiz||{}).src});
-    setTimeout(() => { location.href = wa; }, 1500);
   }
 }
 
