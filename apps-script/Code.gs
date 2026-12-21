@@ -16,7 +16,9 @@
  *   CALLMEBOT_KEY  ключ CallMeBot для WhatsApp (необязательно)
  *   TG_TOKEN       токен Telegram-бота от @BotFather: пуши Андрею с кнопкой «Подтвердить клиенту»
  *   TG_CHAT        id чата с Андреем; заполняется сам функцией tgSetup() после того, как Андрей нажал Start у бота
- *   STRIPE_KEY     ограниченный ключ Stripe (rk_test_… на тесте, rk_live_… на бою), право: Checkout Sessions — Read
+ *   STRIPE_KEY       ограниченный боевой ключ Stripe rk_live_…, право: Checkout Sessions — Read
+ *   STRIPE_KEY_TEST  такой же ключ из песочницы Stripe rk_test_… (для тестовой версии квиза)
+ * Квиз присылает env: 'test' или 'live'. Тестовые записи помечаются 🧪 и не попадают в «Сводку».
  *   SHEET_ID       таблица «nagara клиенты»; создаётся сама при первой заявке или при запуске test()
  * Часовой пояс проекта: Europe/Madrid.
  */
@@ -29,6 +31,10 @@ function cal_() {
 const day_ = d => Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
 const min_ = d => { const [h, m] = Utilities.formatDate(d, TZ, 'HH:mm').split(':').map(Number); return h * 60 + m; };
 const prop_ = k => PropertiesService.getScriptProperties().getProperty(k) || '';
+// ключ Stripe для боя или песочницы
+const skey_ = test => prop_(test ? 'STRIPE_KEY_TEST' : 'STRIPE_KEY');
+const isTest_ = b => b && b.env === 'test';
+const tmark_ = b => isTest_(b) ? '🧪 ТЕСТ ' : '';
 const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 
 // ===== 1. Занятость для квиза: {busy: {"2027-05-03": [[600, 750], ...]}} без имён и деталей =====
@@ -131,10 +137,11 @@ function funnel_() {
   let sh = ss.getSheetByName('Воронка');
   if (!sh) {
     sh = ss.insertSheet('Воронка');
-    sh.appendRow(['Когда', 'Посетитель', 'Шаг', 'Сегмент', 'Источник']);
+    sh.appendRow(['Когда', 'Посетитель', 'Шаг', 'Сегмент', 'Источник', 'Среда']);
     sh.setFrozenRows(1);
     summary_(ss);
   }
+  if (sh.getRange(1, 6).getValue() !== 'Среда') sh.getRange(1, 6).setValue('Среда');
   return sh;
 }
 // Лист «Сводка»: уникальные посетители по шагам (пересоздаёт формулы)
@@ -147,7 +154,7 @@ function summary_(ss) {
   STEPS_ORDER.forEach((st, i) => {
     const r = i + 2;
     sum.getRange(r, 1).setValue(st);
-    sum.getRange(r, 2).setFormula('=IFERROR(ROWS(UNIQUE(FILTER(\'Воронка\'!B2:B' + sep + ' \'Воронка\'!C2:C="' + st + '")))' + sep + ' 0)');
+    sum.getRange(r, 2).setFormula('=IFERROR(ROWS(UNIQUE(FILTER(\'Воронка\'!B2:B' + sep + ' \'Воронка\'!C2:C="' + st + '"' + sep + ' \'Воронка\'!F2:F<>"test")))' + sep + ' 0)');
     sum.getRange(r, 3).setFormula('=IF($B$2=0' + sep + ' ""' + sep + ' B' + r + '/$B$2)');
   });
   sum.getRange('C2:C' + (STEPS_ORDER.length + 1)).setNumberFormat('0%');
@@ -157,22 +164,22 @@ function step_(b) {
   if (!b.step) return {ok: false};
   try {
     funnel_().appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), String(b.sid || '').slice(0, 12),
-      String(b.step).slice(0, 40), String(b.seg || '').slice(0, 40), String(b.src || '').slice(0, 80)]);
+      String(b.step).slice(0, 40), String(b.seg || '').slice(0, 40), String(b.src || '').slice(0, 80), isTest_(b) ? 'test' : 'live']);
   } catch (err) { Logger.log('Воронка: ' + err); }
   return {ok: true};
 }
 
 function contact_(b, status, method) {
   try {
-    sheet_().appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), status, b.name || '', "'" + (b.phone || ''),
+    sheet_().appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), tmark_(b) + status, b.name || '', "'" + (b.phone || ''),
       b.tour || '', b.date || '', b.tm || '', b.n || '', b.total || '', b.dep || '', method || '',
       b.seg || '', b.src || '', b.ref || '', confirmLink_(b), '']);
   } catch (err) { Logger.log('Таблица: ' + err); }
 }
 
 // Ищет оплату в Stripe по коду брони. null = ключа нет (не проверено), иначе {paid, email, name}
-function stripeSession_(ref) {
-  const key = prop_('STRIPE_KEY'); if (!key) return null;
+function stripeSession_(ref, test) {
+  const key = skey_(test); if (!key) return null;
   const since = Math.floor(Date.now() / 1000) - 3 * 86400;
   const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions?limit=100&created[gte]=' + since,
     {headers: {Authorization: 'Bearer ' + key}, muteHttpExceptions: true});
@@ -195,7 +202,7 @@ const TOURS = {gaudi: ['Гауди против всех', 150], gotika: ['Го�
   sunset: ['Барселона старых денег', 210], car: ['Каталония с гидом на машине', 600]};
 // Вебхук Stripe checkout.session.completed: сессию перепроверяем по ключу, поэтому подделать оплату нельзя
 function hook_(ev) {
-  const id = ((ev.data || {}).object || {}).id, key = prop_('STRIPE_KEY');
+  const id = ((ev.data || {}).object || {}).id, test = ev.livemode === false, key = skey_(test);
   if (!id || !key) return {ok: false};
   const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(id), {headers: {Authorization: 'Bearer ' + key}, muteHttpExceptions: true});
   if (r.getResponseCode() !== 200) { Logger.log('Stripe hook: ' + r.getResponseCode()); return {ok: false}; }
@@ -209,21 +216,22 @@ function hook_(ev) {
       dep: Math.round((s.amount_total || 0) / 100), name: cd.name || '', phone: cd.phone || '', ref: ref, src: 'stripe'};
     b.total = b.dep * 2;
   }
+  b.env = test ? 'test' : 'live';
   b.dep = Math.round((s.amount_total || 0) / 100) || b.dep;
   return paid_(b, {paid: true, email: cd.email || s.customer_email || '', name: cd.name || ''});
 }
 
 function paid_(b, known) {
   if (!b.ref || exists_(b)) return {ok: true, dup: true};
-  const st = known || stripeSession_(b.ref), ok = st ? st.paid : null;
+  const st = known || stripeSession_(b.ref, isTest_(b)), ok = st ? st.paid : null;
   if (st) b.email = st.email;
   if (ok === false) { contact_(b, '⚠️ Платёж не найден', 'карта (Stripe)'); notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, ''), confirmLink_(b), b); return {ok: false}; }
   const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
   const mark = ok ? '✅' : '❓ проверить оплату';
-  cal_().createEvent(mark + ' ' + b.tour + ' · ' + b.name + ' · ' + b.n + ' чел', s, f,
+  cal_().createEvent(tmark_(b) + mark + ' ' + b.tour + ' · ' + b.name + ' · ' + b.n + ' чел', s, f,
     {description: desc_(b, ok ? 'Оплачено картой (Stripe)' : 'Оплата не проверена: нет STRIPE_KEY')});
   contact_(b, ok ? '✅ Оплачено' : '❓ Проверить оплату', 'карта (Stripe)');
-  notify_('💳 Новая бронь, оплачено ' + b.dep + ' €\n' + desc_(b, ''), confirmLink_(b), b);
+  notify_(tmark_(b) + '💳 Новая бронь, оплачено ' + b.dep + ' €\n' + desc_(b, ''), confirmLink_(b), b);
   if (b.email) clientMail_(b);
   return {ok: true};
 }
@@ -269,10 +277,10 @@ function clientMail_(b) {
 function lead_(b) {
   if (!b.ref || exists_(b)) return {ok: true, dup: true};
   const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
-  cal_().createEvent('ДЕРЖУ 24 ч · ' + b.tour + ' · ' + b.name, s, f,
+  cal_().createEvent(tmark_(b) + 'ДЕРЖУ 24 ч · ' + b.tour + ' · ' + b.name, s, f,
     {description: desc_(b, 'Ждём перевод (' + (b.method || 'перевод') + '). Если перевода нет за 24 ч, удалите событие.')});
   contact_(b, '🕓 Ждём перевод', b.method || 'перевод');
-  notify_('🕓 Заявка на перевод: клиент сейчас пишет вам в WhatsApp\n' + desc_(b, ''), confirmLink_(b), b);
+  notify_(tmark_(b) + '🕓 Заявка на перевод: клиент сейчас пишет вам в WhatsApp\n' + desc_(b, ''), confirmLink_(b), b);
   return {ok: true};
 }
 
@@ -312,11 +320,11 @@ function tgSetup() {
 }
 
 // Ручной запуск: оформить последнюю оплату из Stripe так, будто пришёл вебхук (если бронь уже есть, ничего не повторит)
-function replayLastPaid() {
-  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions?limit=10', {headers: {Authorization: 'Bearer ' + prop_('STRIPE_KEY')}, muteHttpExceptions: true});
+function replayLastPaid(test) {
+  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions?limit=10', {headers: {Authorization: 'Bearer ' + skey_(test === true)}, muteHttpExceptions: true});
   const s = (JSON.parse(r.getContentText()).data || []).filter(x => x.payment_status === 'paid')[0];
   if (!s) { Logger.log('Оплат нет'); return; }
-  Logger.log(s.client_reference_id + ' → ' + JSON.stringify(hook_({object: 'event', type: 'checkout.session.completed', data: {object: {id: s.id}}})));
+  Logger.log(s.client_reference_id + ' → ' + JSON.stringify(hook_({object: 'event', type: 'checkout.session.completed', livemode: s.livemode, data: {object: {id: s.id}}})));
 }
 
 // Запустите один раз вручную: проверка календаря и WhatsApp
@@ -325,6 +333,7 @@ function test() {
   Logger.log('Календарь: ' + cal_().getName());
   Logger.log('Таблица клиентов: ' + sheet_().getParent().getUrl());
   summary_(funnel_().getParent());
-  Logger.log('Stripe: ' + JSON.stringify(stripeSession_('проверка')));
+  Logger.log('Stripe бой: ' + JSON.stringify(stripeSession_('проверка', false)));
+  Logger.log('Stripe тест: ' + JSON.stringify(stripeSession_('проверка', true)));
   notify_('Проверка: квиз nagara подключён ✅');
 }
