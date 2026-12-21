@@ -6,11 +6,13 @@
  *  3) при оплате переводом ставит «ДЕРЖУ» на 24 часа и шлёт WhatsApp (POST type=lead);
  *  4) каждую заявку и оплату записывает строкой в Google Таблицу «nagara клиенты» (база контактов);
  *  5) пишет шаги квиза в лист «Воронка» той же таблицы (аналитика, POST type=step);
- *  6) каждое уведомление дублирует письмом на почту владельца скрипта.
+ *  6) каждое уведомление шлёт в Telegram-бот (с кнопкой «Подтвердить клиенту») и дублирует письмом.
  *
  * Свойства скрипта (Project Settings → Script properties):
  *   WA_PHONE       номер Андрея для уведомлений, без плюса (306984563136)
- *   CALLMEBOT_KEY  ключ CallMeBot для WhatsApp
+ *   CALLMEBOT_KEY  ключ CallMeBot для WhatsApp (необязательно)
+ *   TG_TOKEN       токен Telegram-бота от @BotFather: пуши Андрею с кнопкой «Подтвердить клиенту»
+ *   TG_CHAT        id чата с Андреем; заполняется сам функцией tgSetup() после того, как Андрей нажал Start у бота
  *   STRIPE_KEY     ограниченный ключ Stripe (rk_live_…), право: Checkout Sessions — Read
  *   SHEET_ID       таблица «nagara клиенты»; создаётся сама при первой заявке или при запуске test()
  * Часовой пояс проекта: Europe/Madrid.
@@ -165,13 +167,13 @@ function stripePaid_(ref) {
 function paid_(b) {
   if (!b.ref || exists_(b)) return {ok: true, dup: true};
   const ok = stripePaid_(b.ref);
-  if (ok === false) { contact_(b, '⚠️ Платёж не найден', 'карта (Stripe)'); notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, '')); return {ok: false}; }
+  if (ok === false) { contact_(b, '⚠️ Платёж не найден', 'карта (Stripe)'); notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, ''), confirmLink_(b)); return {ok: false}; }
   const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
   const mark = ok ? '✅' : '❓ проверить оплату';
   cal_().createEvent(mark + ' ' + b.tour + ' · ' + b.name + ' · ' + b.n + ' чел', s, f,
     {description: desc_(b, ok ? 'Оплачено картой (Stripe)' : 'Оплата не проверена: нет STRIPE_KEY')});
   contact_(b, ok ? '✅ Оплачено' : '❓ Проверить оплату', 'карта (Stripe)');
-  notify_('💳 Новая бронь, оплачено ' + b.dep + ' €\n' + desc_(b, ''));
+  notify_('💳 Новая бронь, оплачено ' + b.dep + ' €\n' + desc_(b, ''), confirmLink_(b));
   return {ok: true};
 }
 
@@ -181,11 +183,12 @@ function lead_(b) {
   cal_().createEvent('ДЕРЖУ 24 ч · ' + b.tour + ' · ' + b.name, s, f,
     {description: desc_(b, 'Ждём перевод (' + (b.method || 'перевод') + '). Если перевода нет за 24 ч, удалите событие.')});
   contact_(b, '🕓 Ждём перевод', b.method || 'перевод');
-  notify_('🕓 Заявка на перевод: клиент сейчас пишет вам в WhatsApp\n' + desc_(b, ''));
+  notify_('🕓 Заявка на перевод: клиент сейчас пишет вам в WhatsApp\n' + desc_(b, ''), confirmLink_(b));
   return {ok: true};
 }
 
-function notify_(text) {
+function notify_(text, link) {
+  tg_(link ? text.split('\nПодтвердить клиенту')[0] : text, link);
   try {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'nagara: ' + text.split('\n')[0], text);
   } catch (err) { Logger.log('Почта: ' + err); }
@@ -195,8 +198,30 @@ function notify_(text) {
     {muteHttpExceptions: true});
 }
 
+// Telegram: сообщение Андрею, под ним кнопка, открывающая WhatsApp-чат с клиентом с готовым текстом
+function tg_(text, link) {
+  const token = prop_('TG_TOKEN'), chat = prop_('TG_CHAT');
+  if (!token || !chat) return;
+  const body = {chat_id: chat, text: text.slice(0, 4000), disable_web_page_preview: true};
+  if (link) body.reply_markup = {inline_keyboard: [[{text: '✅ Подтвердить клиенту в WhatsApp', url: link}]]};
+  try {
+    UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage',
+      {method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true});
+  } catch (err) { Logger.log('Telegram: ' + err); }
+}
+// Запустите один раз после того, как нажали Start у бота: запомнит ваш чат и пришлёт проверку
+function tgSetup() {
+  const r = JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + prop_('TG_TOKEN') + '/getUpdates', {muteHttpExceptions: true}).getContentText());
+  const m = (r.result || []).map(u => u.message || u.my_chat_member).filter(Boolean).pop();
+  if (!m) { Logger.log('Нет сообщений: откройте бота в Telegram, нажмите Start и запустите снова'); return; }
+  PropertiesService.getScriptProperties().setProperty('TG_CHAT', String(m.chat.id));
+  tg_('Готово ✅ Сюда будут приходить брони с квиза nagara.');
+  Logger.log('TG_CHAT = ' + m.chat.id);
+}
+
 // Запустите один раз вручную: проверка календаря и WhatsApp
 function test() {
+  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/script.send_mail', 'https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/calendar']);
   Logger.log('Календарь: ' + cal_().getName());
   Logger.log('Таблица клиентов: ' + sheet_().getParent().getUrl());
   funnel_();
