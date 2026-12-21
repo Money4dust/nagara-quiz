@@ -3,12 +3,14 @@
  * Делает три вещи:
  *  1) отдаёт квизу занятые часы из календаря «nagara туры» (GET);
  *  2) после оплаты картой (Stripe) проверяет платёж, ставит тур в календарь и шлёт Андрею WhatsApp (POST type=paid);
- *  3) при оплате переводом ставит «ДЕРЖУ» на 24 часа и шлёт WhatsApp (POST type=lead).
+ *  3) при оплате переводом ставит «ДЕРЖУ» на 24 часа и шлёт WhatsApp (POST type=lead);
+ *  4) каждую заявку и оплату записывает строкой в Google Таблицу «nagara клиенты» (база контактов).
  *
  * Свойства скрипта (Project Settings → Script properties):
  *   WA_PHONE       номер Андрея для уведомлений, без плюса (306984563136)
  *   CALLMEBOT_KEY  ключ CallMeBot для WhatsApp
  *   STRIPE_KEY     ограниченный ключ Stripe (rk_live_…), право: Checkout Sessions — Read
+ *   SHEET_ID       таблица «nagara клиенты»; создаётся сама при первой заявке или при запуске test()
  * Часовой пояс проекта: Europe/Madrid.
  */
 const CAL_NAME = 'nagara туры';
@@ -83,14 +85,41 @@ function confirmLink_(b) {
   if (p.length < 8) return '';
   const [y, m, d] = String(b.date).split('-').map(Number);
   const dt = Utilities.formatDate(new Date(y, m - 1, d, 12), TZ, 'dd.MM.yyyy');
+  const rest = Number(b.total) - Number(b.dep);
   const txt = ['Здравствуйте, ' + (b.name || '') + '! Это Андрей, nagara.barcelona.',
-    'Подтверждаю вашу бронь:',
+    'Вы внесли предоплату ' + b.dep + ' € и забронировали тур, спасибо!',
     '• ' + b.tour,
     '• ' + dt + ' в ' + b.tm,
     '• ' + b.n + ' чел.',
     '• Место встречи: ' + (MEET[b.tour] || 'пришлю накануне'),
-    'Остаток оплаты в день тура. До встречи!'].join('\n');
+    (rest > 0 ? 'Остаток ' + rest + ' € в день тура. ' : '') + 'Если будут вопросы, пишите сюда. До встречи!'].join('\n');
   return 'https://wa.me/' + p + '?text=' + encodeURIComponent(txt);
+}
+
+// ===== 4. База контактов: Google Таблица «nagara клиенты» =====
+const HEAD = ['Когда', 'Статус', 'Имя', 'WhatsApp', 'Тур', 'Дата тура', 'Время', 'Человек', 'Стоимость €', 'Предоплата €',
+  'Способ оплаты', 'Сегмент', 'Источник', 'Код', 'Написать клиенту', 'Заметки'];
+function sheet_() {
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty('SHEET_ID'), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (err) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('nagara клиенты');
+    const sh = ss.getSheets()[0];
+    sh.setName('Клиенты');
+    sh.appendRow(HEAD);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold');
+    props.setProperty('SHEET_ID', ss.getId());
+  }
+  return ss.getSheets()[0];
+}
+function contact_(b, status, method) {
+  try {
+    sheet_().appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), status, b.name || '', "'" + (b.phone || ''),
+      b.tour || '', b.date || '', b.tm || '', b.n || '', b.total || '', b.dep || '', method || '',
+      b.seg || '', b.src || '', b.ref || '', confirmLink_(b), '']);
+  } catch (err) { Logger.log('Таблица: ' + err); }
 }
 
 function stripePaid_(ref) {
@@ -105,11 +134,12 @@ function stripePaid_(ref) {
 function paid_(b) {
   if (!b.ref || exists_(b)) return {ok: true, dup: true};
   const ok = stripePaid_(b.ref);
-  if (ok === false) { notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, '')); return {ok: false}; }
+  if (ok === false) { contact_(b, '⚠️ Платёж не найден', 'карта (Stripe)'); notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, '')); return {ok: false}; }
   const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
   const mark = ok ? '✅' : '❓ проверить оплату';
   cal_().createEvent(mark + ' ' + b.tour + ' · ' + b.name + ' · ' + b.n + ' чел', s, f,
     {description: desc_(b, ok ? 'Оплачено картой (Stripe)' : 'Оплата не проверена: нет STRIPE_KEY')});
+  contact_(b, ok ? '✅ Оплачено' : '❓ Проверить оплату', 'карта (Stripe)');
   notify_('💳 Новая бронь, оплачено ' + b.dep + ' €\n' + desc_(b, ''));
   return {ok: true};
 }
@@ -119,6 +149,7 @@ function lead_(b) {
   const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
   cal_().createEvent('ДЕРЖУ 24 ч · ' + b.tour + ' · ' + b.name, s, f,
     {description: desc_(b, 'Ждём перевод (' + (b.method || 'перевод') + '). Если перевода нет за 24 ч, удалите событие.')});
+  contact_(b, '🕓 Ждём перевод', b.method || 'перевод');
   notify_('🕓 Заявка на перевод: клиент сейчас пишет вам в WhatsApp\n' + desc_(b, ''));
   return {ok: true};
 }
@@ -133,5 +164,6 @@ function notify_(text) {
 // Запустите один раз вручную: проверка календаря и WhatsApp
 function test() {
   Logger.log('Календарь: ' + cal_().getName());
+  Logger.log('Таблица клиентов: ' + sheet_().getParent().getUrl());
   notify_('Проверка: квиз nagara подключён ✅');
 }
