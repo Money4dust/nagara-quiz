@@ -319,7 +319,8 @@ const calReady = !CAL_API ? Promise.resolve() : fetch(CAL_API).then(r => r.json(
   if (STEPS[S.i] === 'date' && !S.sub) { if (S.sel && !free(S.sel, tour())) S.sel = ''; pickFirst(); cal(); }
 }).catch(() => {});
 // Отправка брони на сервер (календарь + WhatsApp Андрею)
-const post = d => { if (CAL_API) try { fetch(CAL_API, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain'}, body:JSON.stringify(d)}); } catch(e) {} };
+const ENV = STRIPE.includes('/test_') ? 'test' : 'live'; // тест или бой: по ссылке Stripe
+const post = d => { if (CAL_API) try { fetch(CAL_API, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain'}, body:JSON.stringify({...d, env:ENV})}); } catch(e) {} };
 
 const S = {i:0, who:'', n:0, been:'', life:'', tour:'', sel:'', tm:'', name:'', phone:'', view:null};
 
