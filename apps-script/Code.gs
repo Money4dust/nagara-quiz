@@ -137,12 +137,14 @@ function funnel_() {
 function summary_(ss) {
   const sum = ss.getSheetByName('Сводка') || ss.insertSheet('Сводка');
   sum.clear();
+  // в русской локали таблицы аргументы формул разделяются «;», в английской «,»
+  const sep = /^en/.test(ss.getSpreadsheetLocale()) ? ',' : ';';
   sum.getRange(1, 1, 1, 3).setValues([['Шаг', 'Посетителей', '% от начала']]);
   STEPS_ORDER.forEach((st, i) => {
     const r = i + 2;
     sum.getRange(r, 1).setValue(st);
-    sum.getRange(r, 2).setFormula('=IFERROR(COUNTUNIQUE(FILTER(\'Воронка\'!B2:B, \'Воронка\'!C2:C="' + st + '")), 0)');
-    sum.getRange(r, 3).setFormula('=IF($B$2=0, "", B' + r + '/$B$2)');
+    sum.getRange(r, 2).setFormula('=IFERROR(COUNTUNIQUE(FILTER(\'Воронка\'!B2:B' + sep + ' \'Воронка\'!C2:C="' + st + '"))' + sep + ' 0)');
+    sum.getRange(r, 3).setFormula('=IF($B$2=0' + sep + ' ""' + sep + ' B' + r + '/$B$2)');
   });
   sum.getRange('C2:C' + (STEPS_ORDER.length + 1)).setNumberFormat('0%');
   sum.setFrozenRows(1);
