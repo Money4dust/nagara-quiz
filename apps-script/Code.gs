@@ -6,14 +6,15 @@
  *  3) при оплате переводом ставит «ДЕРЖУ» на 24 часа и шлёт WhatsApp (POST type=lead);
  *  4) каждую заявку и оплату записывает строкой в Google Таблицу «nagara клиенты» (база контактов);
  *  5) пишет шаги квиза в лист «Воронка» той же таблицы (аналитика, POST type=step);
- *  6) каждое уведомление шлёт в Telegram-бот (с кнопкой «Подтвердить клиенту») и дублирует письмом.
+ *  6) каждое уведомление шлёт Андрею письмом (с кнопкой «Написать клиенту в WhatsApp»), в Telegram — если настроен;
+ *  7) после оплаты картой шлёт клиенту письмо «Бронь подтверждена» (почту берёт из Stripe, нужен STRIPE_KEY).
  *
  * Свойства скрипта (Project Settings → Script properties):
  *   WA_PHONE       номер Андрея для уведомлений, без плюса (306984563136)
  *   CALLMEBOT_KEY  ключ CallMeBot для WhatsApp (необязательно)
  *   TG_TOKEN       токен Telegram-бота от @BotFather: пуши Андрею с кнопкой «Подтвердить клиенту»
  *   TG_CHAT        id чата с Андреем; заполняется сам функцией tgSetup() после того, как Андрей нажал Start у бота
- *   STRIPE_KEY     ограниченный ключ Stripe (rk_live_…), право: Checkout Sessions — Read
+ *   STRIPE_KEY     ограниченный ключ Stripe (rk_test_… на тесте, rk_live_… на бою), право: Checkout Sessions — Read
  *   SHEET_ID       таблица «nagara клиенты»; создаётся сама при первой заявке или при запуске test()
  * Часовой пояс проекта: Europe/Madrid.
  */
@@ -120,7 +121,7 @@ function sheet_() {
   return ss.getSheets()[0];
 }
 // ===== 5. Воронка: каждый шаг квиза строкой; лист «Сводка» считает уникальных посетителей по шагам =====
-const STEPS_ORDER = ['intro', 'who', 'been', 'life', 'tours', 'date', 'pay', 'pay_click', 'paid', 'alt_click', 'alt_sent'];
+const STEPS_ORDER = ['intro', 'who', 'been', 'life', 'tours', 'date', 'pay', 'pay_click', 'paid', 'paid_wa', 'alt_click', 'alt_sent'];
 function funnel_() {
   const ss = sheet_().getParent();
   let sh = ss.getSheetByName('Воронка');
@@ -128,15 +129,23 @@ function funnel_() {
     sh = ss.insertSheet('Воронка');
     sh.appendRow(['Когда', 'Посетитель', 'Шаг', 'Сегмент', 'Источник']);
     sh.setFrozenRows(1);
-    const sum = ss.insertSheet('Сводка');
-    sum.appendRow(['Шаг', 'Посетителей', '% от начала']);
-    STEPS_ORDER.forEach((st, i) => sum.appendRow([st,
-      '=IFERROR(COUNTUNIQUE(FILTER(Воронка!B:B, Воронка!C:C="' + st + '")), 0)',
-      '=IF($B$2=0, "", B' + (i + 2) + '/$B$2)']));
-    sum.getRange('C2:C' + (STEPS_ORDER.length + 1)).setNumberFormat('0%');
-    sum.setFrozenRows(1);
+    summary_(ss);
   }
   return sh;
+}
+// Лист «Сводка»: уникальные посетители по шагам (пересоздаёт формулы)
+function summary_(ss) {
+  const sum = ss.getSheetByName('Сводка') || ss.insertSheet('Сводка');
+  sum.clear();
+  sum.getRange(1, 1, 1, 3).setValues([['Шаг', 'Посетителей', '% от начала']]);
+  STEPS_ORDER.forEach((st, i) => {
+    const r = i + 2;
+    sum.getRange(r, 1).setValue(st);
+    sum.getRange(r, 2).setFormula('=IFERROR(COUNTUNIQUE(FILTER(\'Воронка\'!B2:B, \'Воронка\'!C2:C="' + st + '")), 0)');
+    sum.getRange(r, 3).setFormula('=IF($B$2=0, "", B' + r + '/$B$2)');
+  });
+  sum.getRange('C2:C' + (STEPS_ORDER.length + 1)).setNumberFormat('0%');
+  sum.setFrozenRows(1);
 }
 function step_(b) {
   if (!b.step) return {ok: false};
@@ -155,26 +164,73 @@ function contact_(b, status, method) {
   } catch (err) { Logger.log('Таблица: ' + err); }
 }
 
-function stripePaid_(ref) {
-  const key = prop_('STRIPE_KEY'); if (!key) return null; // не проверено
+// Ищет оплату в Stripe по коду брони. null = ключа нет (не проверено), иначе {paid, email, name}
+function stripeSession_(ref) {
+  const key = prop_('STRIPE_KEY'); if (!key) return null;
   const since = Math.floor(Date.now() / 1000) - 3 * 86400;
   const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions?limit=100&created[gte]=' + since,
     {headers: {Authorization: 'Bearer ' + key}, muteHttpExceptions: true});
-  if (r.getResponseCode() !== 200) return null;
-  return JSON.parse(r.getContentText()).data.some(s => s.client_reference_id === ref && s.payment_status === 'paid');
+  if (r.getResponseCode() !== 200) { Logger.log('Stripe: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300)); return null; }
+  const s = JSON.parse(r.getContentText()).data.filter(x => x.client_reference_id === ref)
+    .sort((a, c) => (c.payment_status === 'paid') - (a.payment_status === 'paid'))[0];
+  if (!s) return {paid: false, email: '', name: ''};
+  const cd = s.customer_details || {};
+  return {paid: s.payment_status === 'paid', email: cd.email || s.customer_email || '', name: cd.name || ''};
 }
 
 function paid_(b) {
   if (!b.ref || exists_(b)) return {ok: true, dup: true};
-  const ok = stripePaid_(b.ref);
-  if (ok === false) { contact_(b, '⚠️ Платёж не найден', 'карта (Stripe)'); notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, ''), confirmLink_(b)); return {ok: false}; }
+  const st = stripeSession_(b.ref), ok = st ? st.paid : null;
+  if (st) b.email = st.email;
+  if (ok === false) { contact_(b, '⚠️ Платёж не найден', 'карта (Stripe)'); notify_('⚠️ Квиз: кто-то открыл экран оплаты, но платёж в Stripe не найден.\n' + desc_(b, ''), confirmLink_(b), b); return {ok: false}; }
   const s = start_(b), f = new Date(s.getTime() + (b.dur || 150) * 60000);
   const mark = ok ? '✅' : '❓ проверить оплату';
   cal_().createEvent(mark + ' ' + b.tour + ' · ' + b.name + ' · ' + b.n + ' чел', s, f,
     {description: desc_(b, ok ? 'Оплачено картой (Stripe)' : 'Оплата не проверена: нет STRIPE_KEY')});
   contact_(b, ok ? '✅ Оплачено' : '❓ Проверить оплату', 'карта (Stripe)');
-  notify_('💳 Новая бронь, оплачено ' + b.dep + ' €\n' + desc_(b, ''), confirmLink_(b));
+  notify_('💳 Новая бронь, оплачено ' + b.dep + ' €\n' + desc_(b, ''), confirmLink_(b), b);
+  if (b.email) clientMail_(b);
   return {ok: true};
+}
+
+// Письмо клиенту от имени Андрея: подтверждение брони + кнопка в WhatsApp
+const esc_ = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+function dateRu_(b) {
+  const [y, m, d] = String(b.date).split('-').map(Number);
+  const M = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  return d + ' ' + M[m - 1] + ' ' + y;
+}
+const TOUR_IMG = {'Гауди против всех': 'gaudi', 'Готика, которой не было': 'gotika', 'Каталония с гидом на машине': 'car', 'Барселона за один день': 'oneday', 'Барселона старых денег': 'sunset'};
+function clientMail_(b) {
+  const rest = Number(b.total) - Number(b.dep), meet = MEET[b.tour] || 'пришлю в WhatsApp накануне';
+  const phone = prop_('WA_PHONE');
+  const waTxt = 'Здравствуйте, Андрей! Я забронировал(а) тур «' + b.tour + '» на ' + dateRu_(b) + ', ' + b.tm + '. Имя: ' + b.name + '. Код брони: ' + b.ref;
+  const wa = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(waTxt);
+  const pic = 'https://raw.githubusercontent.com/Money4dust/nagara-quiz/test/img/' + (TOUR_IMG[b.tour] || 'hero') + '.jpg';
+  const rows = [['Тур', b.tour], ['Дата', dateRu_(b)], ['Время', b.tm], ['Человек', b.n], ['Оплачено', b.dep + ' €'],
+    ['Остаток', rest > 0 ? rest + ' € в день тура' : 'нет'], ['Место встречи', meet]];
+  const text = ['Здравствуйте, ' + (b.name || '') + '!', '', 'Спасибо за предоплату! Жду вас на туре «' + b.tour + '» ' + dateRu_(b) + ' в ' + b.tm + '.', '']
+    .concat(rows.map(r => r[0] + ': ' + r[1]))
+    .concat(['', 'Напишите мне в WhatsApp, чтобы мы были на связи: +' + phone, '', 'До встречи в Барселоне!', 'Андрей, nagara.barcelona']).join('\n');
+  const html =
+    '<div style="background:#F4EDE3;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;color:#1C2326">' +
+    '<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">' +
+    '<img src="' + pic + '" width="520" style="display:block;width:100%;height:auto" alt="">' +
+    '<div style="padding:24px">' +
+    '<div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8a8178">Предоплата получена</div>' +
+    '<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:28px;margin:8px 0 12px">Спасибо, ' + esc_(b.name) + '!</h1>' +
+    '<p style="font-size:15px;line-height:1.5;margin:0 0 16px">Жду вас на туре <b>«' + esc_(b.tour) + '»</b> ' + esc_(dateRu_(b)) + ' в ' + esc_(b.tm) + '.</p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px">' + rows.slice(1).map(r =>
+      '<tr><td style="padding:8px 0;border-top:1px solid #eee;color:#8a8178">' + esc_(r[0]) + '</td><td style="padding:8px 0;border-top:1px solid #eee;text-align:right">' + esc_(r[1]) + '</td></tr>').join('') + '</table>' +
+    '<p style="font-size:15px;line-height:1.5;margin:20px 0 14px">Напишите мне в WhatsApp, чтобы мы были на связи. Там пришлю детали встречи и отвечу на вопросы.</p>' +
+    '<a href="' + wa + '" style="display:block;text-align:center;background:#25D366;color:#fff;text-decoration:none;font-weight:bold;padding:14px;border-radius:10px">Написать Андрею в WhatsApp</a>' +
+    '<p style="font-size:12px;line-height:1.5;color:#8a8178;margin:18px 0 0">Если планы изменятся, напишите мне. При отмене менее чем за 7 дней предоплата не возвращается, перенос возможен при свободных датах.</p>' +
+    '<p style="font-size:15px;margin:18px 0 0">До встречи в Барселоне!<br>Андрей, <a href="https://instagram.com/nagara.barcelona" style="color:#B5532F">nagara.barcelona</a></p>' +
+    '</div></div></div>';
+  try {
+    MailApp.sendEmail(b.email, 'Бронь подтверждена: ' + b.tour + ', ' + dateRu_(b), text, {htmlBody: html, name: 'Андрей · nagara.barcelona'});
+  } catch (err) { Logger.log('Письмо клиенту: ' + err); }
+  return html;
 }
 
 function lead_(b) {
@@ -183,14 +239,17 @@ function lead_(b) {
   cal_().createEvent('ДЕРЖУ 24 ч · ' + b.tour + ' · ' + b.name, s, f,
     {description: desc_(b, 'Ждём перевод (' + (b.method || 'перевод') + '). Если перевода нет за 24 ч, удалите событие.')});
   contact_(b, '🕓 Ждём перевод', b.method || 'перевод');
-  notify_('🕓 Заявка на перевод: клиент сейчас пишет вам в WhatsApp\n' + desc_(b, ''), confirmLink_(b));
+  notify_('🕓 Заявка на перевод: клиент сейчас пишет вам в WhatsApp\n' + desc_(b, ''), confirmLink_(b), b);
   return {ok: true};
 }
 
-function notify_(text, link) {
+function notify_(text, link, b) {
   tg_(link ? text.split('\nПодтвердить клиенту')[0] : text, link);
   try {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'nagara: ' + text.split('\n')[0], text);
+    const head = text.split('\n')[0], body = text.split('\nПодтвердить клиенту')[0] + (b && b.email ? '\nПочта клиента: ' + b.email : '');
+    const html = '<div style="font-family:Arial,sans-serif;font-size:15px">' + esc_(body).replace(/\n/g, '<br>') +
+      (link ? '<p><a href="' + link + '" style="display:inline-block;background:#25D366;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px">Написать клиенту в WhatsApp</a></p>' : '') + '</div>';
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'nagara: ' + head, body + (link ? '\n\nНаписать клиенту: ' + link : ''), {htmlBody: html, name: 'Квиз nagara'});
   } catch (err) { Logger.log('Почта: ' + err); }
   const phone = prop_('WA_PHONE'), key = prop_('CALLMEBOT_KEY');
   if (!phone || !key) return;
@@ -224,6 +283,7 @@ function test() {
   ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/script.send_mail', 'https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/calendar']);
   Logger.log('Календарь: ' + cal_().getName());
   Logger.log('Таблица клиентов: ' + sheet_().getParent().getUrl());
-  funnel_();
+  summary_(funnel_().getParent());
+  Logger.log('Stripe: ' + JSON.stringify(stripeSession_('проверка')));
   notify_('Проверка: квиз nagara подключён ✅');
 }
