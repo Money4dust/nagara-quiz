@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#F3EEE6;--card:#FFFDF9;--line:#E2D9CC;--line2:#CFC4B4;--ink:#1C2326;--mut:#6A6E6C;--acc:#9A4A2E;--sea:#2F6F6B;--btn:#1C2326;--on:#F7F3EC;--dis:#C2B9AC;--err:#B3261E;--hold:#9A9184;--ph:#E6DCCD;--shadow:0 1px 2px rgba(28,35,38,.05),0 8px 24px rgba(28,35,38,.07)}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#131819;--card:#1A2122;--line:#2A3233;--line2:#3A4445;--ink:#ECE6DC;--mut:#9AA19E;--acc:#D48A68;--sea:#8CC3BE;--btn:#ECE6DC;--on:#131819;--dis:#465252;--err:#F08A6E;--hold:#6E7B7A;--ph:#222B2C;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+:root{color-scheme:light;--chk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23F7F3EC' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--bg:#F3EEE6;--card:#FFFDF9;--line:#E2D9CC;--line2:#CFC4B4;--ink:#1C2326;--mut:#6A6E6C;--acc:#9A4A2E;--sea:#2F6F6B;--btn:#1C2326;--on:#F7F3EC;--dis:#C2B9AC;--err:#B3261E;--hold:#9A9184;--ph:#E6DCCD;--shadow:0 1px 2px rgba(28,35,38,.05),0 8px 24px rgba(28,35,38,.07)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--chk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23131819' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--bg:#131819;--card:#1A2122;--line:#2A3233;--line2:#3A4445;--ink:#ECE6DC;--mut:#9AA19E;--acc:#D48A68;--sea:#8CC3BE;--btn:#ECE6DC;--on:#131819;--dis:#465252;--err:#F08A6E;--hold:#6E7B7A;--ph:#222B2C;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;font-variant-numeric:lining-nums}
@@ -70,10 +70,11 @@ main{flex:1;display:flex;flex-direction:column}
 .opt>span{flex:1}
 .opt span small{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:3px;line-height:1.4}
 .opt::after{content:'';flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);transition:all .15s}
-.opt.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.opt.sel{border-color:var(--ink)}
+.opt:focus-visible{outline:none;border-color:var(--ink)}
 .opt.sel::after{border:6px solid var(--ink)}
-.multi .opt::after{border-radius:4px}
-.multi .opt.sel::after{border:1.5px solid var(--ink);background:var(--ink);content:'✓';color:var(--on);font:700 13px/17px Manrope,sans-serif;text-align:center}
+.multi .opt::after{width:18px;height:18px;border-radius:3px;border:1px solid var(--line2)}
+.multi .opt.sel::after{border-color:var(--ink);background:var(--ink) var(--chk) center/12px no-repeat}
 .cnt{margin-top:22px}.cnt>span{font-size:14px;color:var(--mut)}
 .cnt .opts{margin-top:10px;grid-template-columns:repeat(6,1fr);gap:6px}
 .cnt .opt{min-height:50px;justify-content:center;padding:0;font-size:17px}
@@ -174,7 +175,10 @@ input::placeholder{color:var(--hold);font-weight:400}
 .gcard a{color:var(--acc)}
 .payico{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 .payico span{font:700 10px Manrope,sans-serif;letter-spacing:.04em;padding:4px 7px;border:1px solid var(--line2);border-radius:5px;color:var(--mut)}
-.paynote{font-size:13px;color:var(--mut);text-align:center;line-height:1.5}
+.paynote{display:flex;align-items:center;gap:12px;margin:14px 0 12px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:var(--mut);text-decoration:none;text-align:left;font-size:13px;line-height:1.4}
+.paynote svg{width:24px;height:24px;flex:none;color:var(--ink)}
+.paynote span{flex:1}.paynote b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+.paynote i{font-style:normal;font-size:20px;line-height:1;color:var(--mut)}
 
 /* ===== Итоговые экраны ===== */
 .done{flex:1;display:flex;flex-direction:column}
@@ -348,6 +352,7 @@ const why = t => (WHY[t.id][lifes().find(v => WHY[t.id][v])] || WHY[t.id]._);
 
 // ===== Иконки =====
 const IC = {
+  card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 9.5h19M6 15h4"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   walk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M7 12l3-4 4 1 2 4M11 15l1-5"/></svg>',
   car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 19v2M17 19v2M5 11h14"/></svg>',
@@ -482,7 +487,7 @@ function render(){
       <div class="gcard"><span class="ava">А</span><div><b>Андрей, ваш гид</b><span>Живу в Барселоне, вожу только свои маршруты. <a href="https://instagram.com/nagara.barcelona" target="_blank" rel="noopener">@nagara.barcelona</a></span></div></div>
       <div class="foot static"><a class="btn" id="pay" href="#">${IC.lock}Внести предоплату ${dep} €</a>
       <div class="payico"><span>VISA</span><span>MASTERCARD</span><span>STRIPE</span></div>
-      <div class="paynote">Карта РФ или не из ЕС? <a id="alt" href="#">Напишите мне в WhatsApp, пришлю реквизиты</a></div>
+      <a class="paynote" id="alt" href="#">${IC.card}<span><b>Карта РФ или не из ЕС?</b>Напишите мне в WhatsApp, пришлю реквизиты</span><i>›</i></a>
       <p class="note">Бронируя, вы принимаете <a href="${SITE}#oferta" target="_blank" rel="noopener">условия отмены</a></p></div></section>`;
     const check = () => {
       S.name = $('nm').value.trim(); S.phone = $('ph').value.trim();
