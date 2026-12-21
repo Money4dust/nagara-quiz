@@ -545,7 +545,9 @@ function cal(){
 }
 
 // ===== Аналитика: шаг + сегмент. Подключите Meta Pixel / GA, и события пойдут туда =====
-function track(step){ try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({event:'quiz_step', step, seg:seg(), src}); if (window.fbq) fbq('trackCustom', 'quiz_' + step, {seg:seg()}); } catch(e) {} }
+// Посетитель для воронки: случайный id в рамках вкладки, без личных данных
+const SID = (() => { try { let v = sessionStorage.getItem('nagara_sid'); if (!v) { v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('nagara_sid', v); } return v; } catch(e) { return Math.random().toString(36).slice(2, 12); } })();
+function track(step){ try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({event:'quiz_step', step, seg:seg(), src}); if (window.fbq) fbq('trackCustom', 'quiz_' + step, {seg:seg()}); post({type:'step', sid:SID, step, seg:seg(), src}); } catch(e) {} }
 
 $('back').onclick = () => { if (S.sub === 'alt') { S.sub = ''; render(); return; } if (S.sub) return; let i = S.i - 1; if (skip(i)) i--; go(i); };
 // ===== Экраны после выбора оплаты =====
