@@ -589,10 +589,9 @@ function sub(el){
       : 'Здравствуйте, Андрей! Я оплатил(а) тур картой, хочу подтвердить бронь.';
     const wa = `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
     el.innerHTML = `<section class="step done"><div class="dimg">${img(t ? t.id : 'hero', '')}</div><div class="kick">Оплата прошла</div><h1>Вы едете <em>со мной!</em></h1>
-      <p>${t ? `${esc(t.n)}, ${esc(fmt(b.date))}, ${esc(slotTxt(t, b.tm))}.` : ''} Сейчас откроется WhatsApp: отправьте сообщение, и я сразу пришлю место встречи и детали.</p>
+      <p>${t ? `${esc(t.n)}, ${esc(fmt(b.date))}, ${esc(slotTxt(t, b.tm))}.` : ''} Подтверждение придёт вам на почту. Сейчас откроется WhatsApp: отправьте сообщение, и я сразу пришлю место встречи и детали.</p>
       <div class="foot static"><a class="btn" id="wa" href="${wa}">Открыть чат с Андреем</a><p class="note">Если WhatsApp не открылся сам, нажмите кнопку.</p></div></section>`;
     $('back').disabled = true;
-    track('paid');
     if (t) post({type:'paid', tour:t.n, date:b.date, tm:b.tm, dur:t.dur, n:b.n, total:b.total, dep:b.dep, name:b.name, phone:b.phone, ref:b.ref, seg:(b.quiz||{}).seg, src:(b.quiz||{}).src});
     setTimeout(() => { location.href = wa; }, 1500);
   }
