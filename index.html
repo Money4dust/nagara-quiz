@@ -319,7 +319,7 @@ const calReady = !CAL_API ? Promise.resolve() : fetch(CAL_API).then(r => r.json(
   if (STEPS[S.i] === 'date' && !S.sub) { if (S.sel && !free(S.sel, tour())) S.sel = ''; pickFirst(); cal(); }
 }).catch(() => {});
 // Отправка брони на сервер (календарь + WhatsApp Андрею)
-const post = d => { if (CAL_API) try { fetch(CAL_API, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(d)}); } catch(e) {} };
+const post = d => { if (CAL_API) try { fetch(CAL_API, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain'}, body:JSON.stringify(d)}); } catch(e) {} };
 
 const S = {i:0, who:'', n:0, been:'', life:'', tour:'', sel:'', tm:'', name:'', phone:'', view:null};
 
@@ -509,6 +509,7 @@ function render(){
       if (!STRIPE) { e.preventDefault(); $('err').textContent = 'Оплата картой заработает, когда подключим Stripe. Пока выберите оплату рублями, картой не из ЕС или Wise.'; return; }
       const bk = {tour:t.id, date:S.sel, tm:S.tm, n, total, dep, full:false, name:S.name, phone:S.phone, wish:'', ref, quiz:{who:S.who, been:S.been, life:S.life, seg:seg(), src}};
       try { localStorage.setItem('nagara_booking', JSON.stringify(bk)); } catch(err) {}
+      post({type:'pend', tour:t.n, date:S.sel, tm:S.tm, dur:t.dur, n, total, dep, name:S.name, phone:S.phone, ref, seg:seg(), src});
       track('pay_click');
     };
     // Оплата картой РФ / не из ЕС / Wise / криптой: сразу чат WhatsApp с готовой заявкой (решение Андрея 2026-12-19)
