@@ -1,2 +1,9 @@
 [build]
   publish = "."
+
+# Короткая ссылка для шапки Instagram: tour.fffactory.me/go → квиз с метками
+[[redirects]]
+  from = "/go"
+  to = "/?utm_source=ig&utm_campaign=bio&utm_content=bio"
+  status = 302
+  force = true
