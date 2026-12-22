@@ -312,7 +312,11 @@ const mins = h => { const [a,b] = h.split(':').map(Number); return a*60 + b; };
 const hm = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
 const fmt = k => k ? parse(k).toLocaleDateString('ru-RU', {day:'numeric', month:'long', weekday:'short'}) : '';
 const qs = new URLSearchParams(location.search);
-const src = ['utm_source','utm_campaign','utm_content'].map(k => qs.get(k)).filter(Boolean).join(' / ') || 'instagram-quiz';
+// Метки ссылки (utm) запоминаем: после оплаты Stripe возвращает на сайт уже без них
+const UTM = (() => { const u = {source:qs.get('utm_source'), campaign:qs.get('utm_campaign'), content:qs.get('utm_content')};
+  try { if (u.source || u.campaign || u.content) localStorage.setItem('nagara_utm', JSON.stringify(u)); else return JSON.parse(localStorage.getItem('nagara_utm') || 'null') || {}; } catch(e) {}
+  return u; })();
+const src = [UTM.source, UTM.campaign, UTM.content].filter(Boolean).join(' / ') || 'instagram-quiz';
 const lbl = (list, v) => (list.find(x => x[0] === v) || [,,'—'])[2];
 const ppl = n => n === 1 ? '1 человека' : `${n} человек`;
 
@@ -586,7 +590,7 @@ function phProps(step) {
   const t = T.find(x => x.id === S.tour) || {}, now = Date.now(), sec = Math.round((now - T0) / 1000);
   const p = {step, step_n: ORDER.indexOf(step), prev_step: PREV, sec_on_prev: PREV ? sec : null, seg: seg(), who: S.who || null, people: S.n || null,
     been: S.been || null, life: S.life || null, life_list: S.life ? S.life.split('+') : [], tour: S.tour || null, tour_name: t.n || null,
-    date: S.sel || null, time: S.tm || null, paid_eur: S.dep || null, src, env: ENV};
+    date: S.sel || null, time: S.tm || null, paid_eur: S.dep || null, src, link_source: UTM.source || null, link_campaign: UTM.campaign || null, link_content: UTM.content || null, env: ENV};
   T0 = now; PREV = step; return p;
 }
 function track(step){ try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({event:'quiz_step', step, seg:seg(), src}); if (window.fbq) fbq('trackCustom', 'quiz_' + step, {seg:seg()}); post({type:'step', sid:SID, step, seg:seg(), src});
