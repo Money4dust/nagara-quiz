@@ -164,6 +164,7 @@ input{width:100%;min-height:54px;padding:0 16px;border-radius:12px;border:1px so
 input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 input::placeholder{color:var(--hold);font-weight:400}
 .err{color:var(--err);font-size:14px;min-height:0;margin:8px 0 0}
+input.bad{border-color:var(--err)!important}
 .err:empty{display:none}
 .trust{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}
 .trust li{display:flex;gap:12px;font-size:14px;line-height:1.45}
@@ -322,6 +323,24 @@ const calReady = !CAL_API ? Promise.resolve() : fetch(CAL_API).then(r => r.json(
 const ENV = STRIPE.includes('/test_') ? 'test' : 'live'; // тест или бой: по ссылке Stripe
 const post = d => { if (CAL_API) try { fetch(CAL_API, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain'}, body:JSON.stringify({...d, env:ENV})}); } catch(e) {} };
 
+// Проверка номера: код страны обязателен, длина по стране. Возвращает {ok, norm: '+…', msg}
+const PH_LEN = {'7':[10],'380':[9],'34':[9],'373':[8],'375':[9],'30':[10],'374':[8],'995':[9],'998':[9],'996':[9],'992':[9],'994':[9],'993':[8],
+  '371':[8],'370':[8],'372':[7,8],'48':[9],'49':[10,11],'33':[9],'39':[9,10],'44':[10],'1':[10],'972':[9],'90':[10],'351':[9],'41':[9],'43':[10,11],'31':[9],'32':[9],'420':[9],'359':[9],'40':[9],'381':[8,9],'382':[8],'385':[8,9],'36':[9],'971':[9],'66':[9],'86':[11]};
+function phoneCheck(raw) {
+  let v = String(raw || '').trim(), d = v.replace(/\D/g, '');
+  if (!d) return {ok:false, msg:'номер WhatsApp'};
+  if (v.startsWith('00')) { d = d.slice(2); v = '+' + d; }
+  if (!v.startsWith('+') && d.length === 11 && d[0] === '8') d = '7' + d.slice(1);   // 8 916… → +7 916…
+  else if (!v.startsWith('+') && !(d.length === 11 && d[0] === '7')) return {ok:false, msg:'номер с кодом страны, например +7 или +34'};
+  const cc = ['1','2','3'].map(n => d.slice(0, n)).reverse().find(c => PH_LEN[c]);
+  if (cc) {
+    const rest = d.slice(cc.length);
+    if (!PH_LEN[cc].includes(rest.length)) return {ok:false, msg:'полный номер WhatsApp: после +' + cc + ' нужно ' + PH_LEN[cc].join(' или ') + ' цифр'};
+    if (cc === '7' && !/^[79]/.test(rest)) return {ok:false, msg:'мобильный номер: после +7 идёт 9… (Россия) или 7… (Казахстан)'};
+    if (cc === '34' && !/^[67]/.test(rest)) return {ok:false, msg:'мобильный номер: испанский начинается с +34 6… или +34 7…'};
+  } else if (d.length < 8 || d.length > 15) return {ok:false, msg:'полный номер WhatsApp с кодом страны'};
+  return {ok:true, norm:'+' + d};
+}
 const S = {i:0, who:'', n:0, been:'', life:'', tour:'', sel:'', tm:'', name:'', phone:'', view:null};
 
 // Сейчас по времени Барселоны: сегодняшние слоты, до начала которых меньше GAP минут, не показываем
@@ -482,7 +501,7 @@ function render(){
         <dl><dt>Человек</dt><dd>${n}</dd><dt>Формат</dt><dd>${t.car ? 'на машине, только ваша компания' : 'пешком, только ваша компания'}</dd></dl>
         <div class="tot"><span>Итого</span><div><strong>${total} €</strong><small>сейчас ${dep} €, остаток в день тура</small></div></div></div>
       <div class="fields"><label>Как вас зовут<input id="nm" autocomplete="given-name" value="${esc(S.name)}" placeholder="Имя"></label>
-      <label>WhatsApp для подтверждения<input id="ph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(S.phone)}" placeholder="+7 … или +34 …"></label></div>
+      <label>WhatsApp для подтверждения<input id="ph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(S.phone)}" placeholder="+34 612 345 678"></label></div>
       <p class="err" id="err"></p>
       <ul class="trust">
         <li>${IC.cal}<div><b>Отмена за 7 дней и раньше</b><span>верну предоплату; перенос даты обсудим в WhatsApp</span></div></li>
@@ -496,14 +515,16 @@ function render(){
       <p class="note">Бронируя, вы принимаете <a href="${SITE}#oferta" target="_blank" rel="noopener">условия отмены</a></p></div></section>`;
     const check = () => {
       S.name = $('nm').value.trim(); S.phone = $('ph').value.trim();
-      const miss = [!S.name && 'имя', S.phone.replace(/\D/g,'').length < 8 && 'номер WhatsApp'].filter(Boolean);
+      const pc = phoneCheck(S.phone); if (pc.ok) { S.phone = pc.norm; $('ph').value = pc.norm; sync(); }
+      const miss = [!S.name && 'имя', !pc.ok && pc.msg].filter(Boolean);
       $('err').textContent = miss.length ? 'Укажите ' + miss.join(' и ') + '.' : '';
+      $('ph').classList.toggle('bad', !pc.ok);
       if (miss.length) $('nm').scrollIntoView({behavior:'smooth', block:'center'});
       return !miss.length;
     };
     const sync = () => { if (STRIPE) $('pay').href = `${STRIPE}?prefilled_amount=${dep*100}&client_reference_id=${ref}&locale=ru`; };
     if (window.top !== window) $('pay').target = '_blank'; // внутри предпросмотра (iframe) открываем Stripe в новой вкладке
-    el.querySelectorAll('input').forEach(i => i.oninput = () => { $('err').textContent = ''; S.name = $('nm').value.trim(); S.phone = $('ph').value.trim(); sync(); });
+    el.querySelectorAll('input').forEach(i => i.oninput = () => { $('err').textContent = ''; i.classList.remove('bad'); S.name = $('nm').value.trim(); S.phone = $('ph').value.trim(); sync(); });
     sync();
     $('pay').onclick = e => {
       if (!check()) { e.preventDefault(); return; }
@@ -568,13 +589,15 @@ function sub(el){
     el.innerHTML = `<section class="step"><div class="kick">Оплата переводом</div><h2>Я напишу вам в WhatsApp</h2>
       <p class="sub">Пришлю реквизиты и закреплю дату за вами. Обычно отвечаю в течение часа, с 9:00 до 21:00.</p>
       <div class="opts" id="m">${M.map(([v,tx]) => `<button class="opt${S.method === v ? ' sel' : ''}" data-v="${v}"><span>${tx}</span></button>`).join('')}</div>
-      <div class="fields"><label>Ваш WhatsApp<input id="ph2" type="tel" inputmode="tel" autocomplete="tel" value="${esc(S.phone)}" placeholder="+7 … или +34 …"></label></div>
+      <div class="fields"><label>Ваш WhatsApp<input id="ph2" type="tel" inputmode="tel" autocomplete="tel" value="${esc(S.phone)}" placeholder="+34 612 345 678"></label></div>
       <p class="err" id="err"></p>
       <div class="foot"><button class="btn" id="send">Жду сообщения</button><p class="note">Дата держится за вами 24 часа, пока ждём перевод.</p></div></section>`;
     $('m').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; S.method = b.dataset.v; $('m').querySelectorAll('.opt').forEach(x => x.classList.toggle('sel', x === b)); };
     $('send').onclick = () => {
       S.phone = $('ph2').value.trim();
-      const miss = [!S.method && 'способ оплаты', S.phone.replace(/\D/g,'').length < 8 && 'номер WhatsApp'].filter(Boolean);
+      const pc = phoneCheck(S.phone); if (pc.ok) { S.phone = pc.norm; $('ph2').value = pc.norm; }
+      $('ph2').classList.toggle('bad', !pc.ok);
+      const miss = [!S.method && 'способ оплаты', !pc.ok && pc.msg].filter(Boolean);
       $('err').textContent = miss.length ? 'Укажите ' + miss.join(' и ') + '.' : '';
       if (miss.length) return;
       const data = lead((M.find(x => x[0] === S.method) || [])[1]);
