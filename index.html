@@ -227,6 +227,12 @@ h2{font-size:28px}
 .foot{padding-bottom:calc(env(safe-area-inset-bottom) + 68px)!important}
 .ibody{padding-bottom:calc(env(safe-area-inset-bottom) + 72px)!important}
 </style>
+<script>
+/* PostHog (EU): воронка, время на шагах, записи сессий. Ключ публичный (только запись событий). */
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister identify alias set_config reset opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing get_distinct_id getFeatureFlag isFeatureEnabled onFeatureFlags setPersonProperties startSessionRecording stopSessionRecording".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+posthog.init('phc_wBDUqhst8UyL8hSqiws6LzhjaxNdrZj8wW5vY55soWAf', {api_host:'https://eu.i.posthog.com', person_profiles:'identified_only',
+  capture_pageview:true, autocapture:true, session_recording:{maskAllInputs:true}});
+</script>
 </head>
 <body>
 <div class="app" id="app">
@@ -574,7 +580,17 @@ function cal(){
 // ===== Аналитика: шаг + сегмент. Подключите Meta Pixel / GA, и события пойдут туда =====
 // Посетитель для воронки: случайный id в рамках вкладки, без личных данных
 const SID = (() => { try { let v = sessionStorage.getItem('nagara_sid'); if (!v) { v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('nagara_sid', v); } return v; } catch(e) { return Math.random().toString(36).slice(2, 12); } })();
-function track(step){ try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({event:'quiz_step', step, seg:seg(), src}); if (window.fbq) fbq('trackCustom', 'quiz_' + step, {seg:seg()}); post({type:'step', sid:SID, step, seg:seg(), src}); } catch(e) {} }
+let T0 = Date.now(), PREV = '';
+const ORDER = ['intro','who','been','life','tours','date','pay','pay_click','alt_click','alt_sent','paid','paid_wa'];
+function phProps(step) {
+  const t = T.find(x => x.id === S.tour) || {}, now = Date.now(), sec = Math.round((now - T0) / 1000);
+  const p = {step, step_n: ORDER.indexOf(step), prev_step: PREV, sec_on_prev: PREV ? sec : null, seg: seg(), who: S.who || null, people: S.n || null,
+    been: S.been || null, life: S.life || null, life_list: S.life ? S.life.split('+') : [], tour: S.tour || null, tour_name: t.n || null,
+    date: S.sel || null, time: S.tm || null, paid_eur: S.dep || null, src, env: ENV};
+  T0 = now; PREV = step; return p;
+}
+function track(step){ try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({event:'quiz_step', step, seg:seg(), src}); if (window.fbq) fbq('trackCustom', 'quiz_' + step, {seg:seg()}); post({type:'step', sid:SID, step, seg:seg(), src});
+  if (window.posthog) { const p = phProps(step); posthog.capture('quiz_' + step, p); posthog.capture('quiz_step', p); } } catch(e) {} }
 
 $('back').onclick = () => { if (S.sub === 'alt') { S.sub = ''; render(); return; } if (S.sub) return; let i = S.i - 1; if (skip(i)) i--; go(i); };
 // ===== Экраны после выбора оплаты =====
@@ -614,6 +630,7 @@ function sub(el){
   } else if (S.sub === 'paid') {
     let b = null; try { b = JSON.parse(localStorage.getItem('nagara_booking') || 'null'); } catch(e) {}
     const t = b && T.find(x => x.id === b.tour);
+    if (b) { const q = b.quiz || {}; Object.assign(S, {tour:b.tour, sel:b.date, tm:b.tm, n:b.n, dep:b.dep, who:q.who || S.who, been:q.been || S.been, life:q.life || S.life}); }
     const text = t ? ['Здравствуйте, Андрей! Я оплатил(а) предоплату картой.', `Тур: ${t.n}`, `Дата: ${fmt(b.date)}, ${slotTxt(t, b.tm)}`, `Нас: ${b.n}`, `Оплачено: ${b.dep} € из ${b.total} €`, `Имя: ${b.name}`, `WhatsApp: ${b.phone}`, `Код брони: ${b.ref}`].join('\n')
       : 'Здравствуйте, Андрей! Я оплатил(а) тур картой, хочу подтвердить бронь.';
     const wa = `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
