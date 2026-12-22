@@ -228,9 +228,9 @@ h2{font-size:28px}
 .ibody{padding-bottom:calc(env(safe-area-inset-bottom) + 72px)!important}
 </style>
 <script>
-/* PostHog (EU): воронка, время на шагах, записи сессий. Ключ публичный (только запись событий). */
+/* PostHog (EU): воронка, время на шагах, записи сессий. Только на боевом tour.fffactory.me. Ключ публичный (только запись событий). */
 !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister identify alias set_config reset opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing get_distinct_id getFeatureFlag isFeatureEnabled onFeatureFlags setPersonProperties startSessionRecording stopSessionRecording".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-posthog.init('phc_wBDUqhst8UyL8hSqiws6LzhjaxNdrZj8wW5vY55soWAf', {api_host:'https://eu.i.posthog.com', person_profiles:'identified_only',
+if (location.hostname === 'tour.fffactory.me') posthog.init('phc_wBDUqhst8UyL8hSqiws6LzhjaxNdrZj8wW5vY55soWAf', {api_host:'https://eu.i.posthog.com', person_profiles:'identified_only',
   capture_pageview:true, autocapture:true, session_recording:{maskAllInputs:true}});
 </script>
 </head>
@@ -590,7 +590,7 @@ function phProps(step) {
   T0 = now; PREV = step; return p;
 }
 function track(step){ try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({event:'quiz_step', step, seg:seg(), src}); if (window.fbq) fbq('trackCustom', 'quiz_' + step, {seg:seg()}); post({type:'step', sid:SID, step, seg:seg(), src});
-  if (window.posthog) { const p = phProps(step); posthog.capture('quiz_' + step, p); posthog.capture('quiz_step', p); } } catch(e) {} }
+  if (window.posthog && location.hostname === 'tour.fffactory.me') { const p = phProps(step); posthog.capture('quiz_' + step, p); posthog.capture('quiz_step', p); } } catch(e) {} }
 
 $('back').onclick = () => { if (S.sub === 'alt') { S.sub = ''; render(); return; } if (S.sub) return; let i = S.i - 1; if (skip(i)) i--; go(i); };
 // ===== Экраны после выбора оплаты =====
