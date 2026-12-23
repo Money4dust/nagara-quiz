@@ -7,3 +7,10 @@
   to = "/?utm_source=ig&utm_campaign=bio&utm_content=bio"
   status = 302
   force = true
+
+# Короткая ссылка для автоответа «районы» в Instagram: tour.fffactory.me/rayony → квиз с метками рилса
+[[redirects]]
+  from = "/rayony"
+  to = "/?utm_source=ig&utm_campaign=reel&utm_content=rayony"
+  status = 302
+  force = true
